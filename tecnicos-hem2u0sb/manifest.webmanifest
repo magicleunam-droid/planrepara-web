@@ -1,0 +1,20 @@
+{
+  "name": "Plan Repara · Técnicos",
+  "short_name": "Plan Repara",
+  "description": "Los trabajos de Plan Repara: diagnosticados por vídeo, con precio cerrado y lo que cobras, antes de aceptarlos.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es",
+  "dir": "ltr",
+  "background_color": "#02203C",
+  "theme_color": "#02203C",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
