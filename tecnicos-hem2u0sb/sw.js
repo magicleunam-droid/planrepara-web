@@ -1,6 +1,6 @@
 /* Plan Repara · Técnicos: guarda la app para que abra rápido y también sin conexión.
    Siempre intenta la red primero, así las actualizaciones llegan solas. */
-const CACHE = 'pr-tecnicos-v1';
+const CACHE = 'pr-tecnicos-v2';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

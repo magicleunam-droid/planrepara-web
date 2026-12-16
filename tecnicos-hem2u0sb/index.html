@@ -214,6 +214,13 @@ p{margin:0}
 .field label{font-weight:600;font-size:13.5px}
 .field input{font:600 18px/1 var(--display);padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);width:100%}
 .field input:focus{outline:none;border-color:var(--green)}
+.field textarea{font:500 15px/1.45 var(--body);padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);width:100%;resize:none;color:var(--ink)}
+.field textarea:focus{outline:none;border-color:var(--green)}
+.field .small{font-weight:400}
+.sims{display:grid;gap:6px}
+.sims .btn{min-height:40px;font:600 13.5px/1.2 var(--body);padding:8px 12px;text-align:left;justify-content:flex-start}
+.new.mine{background:var(--navy);color:#fff}
+.diag.fixed{background:var(--green-soft)}
 
 /* La avería es otra */
 .opts{display:grid;gap:8px}
@@ -424,7 +431,7 @@ p{margin:0}
   });
   let S = SEED();
   let tab = 'disp';
-  let closeStep = null, otherStep = null;
+  let closeStep = null, otherStep = null, doubtStep = null;
 
   const $ = s => document.querySelector(s);
   const content = $('#content'), sheet = $('#sheet'), overlay = $('#overlay');
@@ -448,7 +455,7 @@ p{margin:0}
     sheet.classList.add('on'); overlay.classList.add('on');
     if (!keep) setTimeout(() => sheet.querySelector('.close')?.focus({preventScroll: true}), 50);
   };
-  const closeSheet = () => { sheet.classList.remove('on'); overlay.classList.remove('on'); closeStep = null; otherStep = null; };
+  const closeSheet = () => { sheet.classList.remove('on'); overlay.classList.remove('on'); closeStep = null; otherStep = null; doubtStep = null; };
   const head = (title, sub) => `<div class="sheet-head"><div><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ''}</div><button type="button" class="close" data-close aria-label="Cerrar">${icon('x')}</button></div>`;
 
   const moneyTable = j => {
@@ -503,9 +510,23 @@ p{margin:0}
   /* ---------- Pantallas ---------- */
   const jobCard = j => {
     const r = split(j.precio, j.pieza);
+    const tag = j.reservado ? '<span class="new mine">Para ti</span>' : j.revision ? '' : j.nuevo ? '<span class="new">Nuevo</span>' : '';
+    const top = `<div class="job-head"><span class="ic">${icon(ICON[j.tipo])}</span><div><h3>${esc(j.aparato)}</h3><small>${j.edad} años · ${esc(j.barrio)}</small></div>${tag}</div>`;
+    if (j.revision) {
+      const c = j.revision;
+      return `<article class="card">${top}
+      <div class="pending">${icon('clock')}<div><b>En revisión por Plan Repara</b><small>Crees que es: ${esc(c.nom)}${c.precio ? ` (tarifa ${price(c.precio)})` : ''}. Revisamos el vídeo con tu comentario y, si tienes razón, le pasamos el nuevo precio al cliente.</small></div></div>
+      <p class="small">Simular la respuesta (solo en la demo):</p>
+      <div class="sims">
+        <button type="button" class="btn btn-ghost" data-rev-ok="${j.id}">${icon('check')}Tienes razón y el cliente acepta</button>
+        <button type="button" class="btn btn-ghost" data-rev-no="${j.id}">${icon('x')}Tienes razón, pero el cliente no acepta</button>
+        <button type="button" class="btn btn-ghost" data-rev-keep="${j.id}">${icon('wrench')}Plan Repara mantiene el diagnóstico</button>
+      </div>
+    </article>`;
+    }
     return `<article class="card">
-      <div class="job-head"><span class="ic">${icon(ICON[j.tipo])}</span><div><h3>${esc(j.aparato)}</h3><small>${j.edad} años · ${esc(j.barrio)}</small></div>${j.nuevo ? '<span class="new">Nuevo</span>' : ''}</div>
-      <p class="diag">${icon('wrench')}<span><b>Diagnóstico:</b> ${esc(j.diag)}</span></p>
+      ${top}
+      <p class="diag${j.reservado ? ' fixed' : ''}">${icon('wrench')}<span><b>${j.reservado ? 'Diagnóstico corregido por ti:' : 'Diagnóstico:'}</b> ${esc(j.diag)}</span></p>
       <div class="meta"><span>${icon('pin')}${j.km.toLocaleString('es-ES')} km</span><span>${icon('clock')}${esc(j.franja)}</span><span>${icon('wrench')}${esc(j.tiempo)}</span></div>
       <div class="money"><div><small>Precio cerrado</small><b>${price(j.precio)}</b></div><div class="you"><small>Cobras (+ IVA)</small><b>${eur(r.cobras)}</b></div></div>
       <button type="button" class="btn btn-navy btn-block" data-open="${j.id}">Ver trabajo</button>
@@ -555,7 +576,7 @@ p{margin:0}
 
   const chips = (list, on, key) => `<div class="chips">${list.map(x => `<button type="button" class="chip" data-chip="${key}" data-val="${esc(x)}" aria-pressed="${on.includes(x)}">${esc(x)}</button>`).join('')}</div>`;
   const renderMe = () => `
-    <div class="card"><div class="prof"><span class="avatar" aria-hidden="true">JP</span><div><h3>Jordi Puig</h3><small>Técnico de electrodomésticos · Gràcia</small><span class="stars">${icon('star')}4,9 · 23 trabajos</span></div></div></div>
+    <div class="card"><div class="prof"><span class="avatar" aria-hidden="true">JP</span><div><h3>Jordi Puig</h3><small>Técnico de electrodomésticos · Gràcia</small><span class="stars">${icon('star')}4,9 · 23 trabajos</span><small>Diagnósticos corregidos: 4 de 5 acertados</small></div></div></div>
     <div class="card"><div class="sec-title" style="margin:0"><h2>Tus zonas</h2><span>${S.zonasOn.length} activas</span></div>${chips(S.zonas, S.zonasOn, 'zonasOn')}</div>
     <div class="card"><div class="sec-title" style="margin:0"><h2>Qué reparas</h2></div>${chips(S.aparatos, S.aparatosOn, 'aparatosOn')}</div>
     <div class="card"><div class="sec-title" style="margin:0"><h2>Días que trabajas</h2></div>${chips(S.dias, S.diasOn, 'diasOn')}</div>
@@ -597,7 +618,29 @@ p{margin:0}
       <div class="blk"><h4>Cuándo y dónde</h4><p>${esc(j.franja)} · ${esc(j.barrio)}</p><p class="lock">${icon('lock')}La dirección y el teléfono del cliente los verás al aceptar.</p></div>
       <div class="blk"><h4>Lo que cobras</h4>${moneyTable(j)}</div>
       <button type="button" class="btn btn-green btn-block" data-accept="${j.id}">${icon('check')}Aceptar trabajo</button>
-      <button type="button" class="btn btn-ghost btn-block" data-reject="${j.id}">No me interesa</button>`);
+      ${j.reservado ? '' : `<button type="button" class="btn btn-ghost btn-block" data-doubt="${j.id}">${icon('alert')}Creo que la avería es otra</button>`}
+      <button type="button" class="link" data-reject="${j.id}">No me interesa</button>`);
+  };
+
+  /* ---------- "Creo que la avería es otra" (antes de aceptar) ---------- */
+  const openDoubt = (id, keep) => {
+    const j = S.disp.find(x => x.id === id);
+    if (!j) return;
+    doubtStep = doubtStep && doubtStep.id === id ? doubtStep : {id, sel: null, nota: ''};
+    const st = doubtStep, opts = tarifaPara(j);
+    const o = typeof st.sel === 'number' ? opts[st.sel] : null;
+    openSheet(`${head('Creo que la avería es otra', esc(j.aparato) + ' · ' + esc(j.barrio))}
+      <p class="lock">${icon('lock')}Tu opinión le llega a Plan Repara, no al cliente. Revisamos el vídeo y, si tienes razón, le mandamos el nuevo precio de tarifa. Si lo acepta, el trabajo es tuyo primero.</p>
+      <div class="blk"><h4>Diagnóstico actual</h4><p>${esc(j.diag)} <span class="small">(${price(j.precio)})</span></p></div>
+      <div class="blk"><h4>1 · ¿Qué crees que es?</h4><div class="opts" role="radiogroup" aria-label="Avería que crees que es">
+        ${opts.map((x, i) => `<button type="button" class="opt" role="radio" aria-checked="${st.sel === i}" data-dsel="${i}"><b>${esc(x.nom)}</b><small>Pieza: ${esc(x.piezaTxt)} · tarifa ${price(x.precio)}</small></button>`).join('')}
+        <button type="button" class="opt" role="radio" aria-checked="${st.sel === 'otra'}" data-dsel="otra"><b>Otra avería</b><small>No está en la lista: explícalo abajo.</small></button>
+      </div></div>
+      <div class="field"><label for="dnota">2 · ¿Por qué lo crees? <span class="small">(una línea basta)</span></label><textarea id="dnota" rows="2" placeholder="Ej.: se oye roce metálico al girar, son los rodamientos.">${esc(st.nota)}</textarea></div>
+      ${o ? `<div class="blk"><h4>Si tienes razón</h4><div class="money"><div><small>Precio de tarifa</small><b>${price(o.precio)}</b></div><div class="you"><small>Cobrarías (+ IVA)</small><b>${eur(split(o.precio, o.pieza).cobras)}</b></div></div></div>`
+        : st.sel === 'otra' ? '<p class="small">Plan Repara le pondrá precio con su tarifa al revisar el vídeo.</p>' : ''}
+      <p class="small">Ojo: en casa del cliente manda lo que encuentres. Si al abrir es la avería más barata, el cliente paga esa.</p>
+      <button type="button" class="btn btn-navy btn-block" data-send-doubt="${j.id}" ${st.sel !== null ? '' : 'disabled'}>Enviar a Plan Repara</button>`, keep);
   };
 
   /* ---------- Cerrar un trabajo ---------- */
@@ -660,7 +703,7 @@ p{margin:0}
     if (t.dataset.accept) {
       const i = S.disp.findIndex(x => x.id === +t.dataset.accept);
       const [j] = S.disp.splice(i, 1);
-      j.nuevo = false; S.mine.push(j);
+      j.nuevo = false; j.reservado = false; S.mine.push(j);
       closeSheet(); render();
       return toast('¡Trabajo asignado! Ya ves la dirección y el teléfono en "Mis trabajos".');
     }
@@ -681,6 +724,32 @@ p{margin:0}
       return toast(`¡Trabajo cerrado! Cobrarás ${eur(split(j.precio, 0).cobras)} + IVA en 48 h.`);
     }
     if (t.dataset.other) return openOther(+t.dataset.other);
+    if (t.dataset.doubt) return openDoubt(+t.dataset.doubt);
+    if (t.dataset.dsel !== undefined) { doubtStep.sel = t.dataset.dsel === 'otra' ? 'otra' : +t.dataset.dsel; return openDoubt(doubtStep.id, true); }
+    if (t.dataset.sendDoubt) {
+      const j = S.disp.find(x => x.id === +t.dataset.sendDoubt);
+      const o = typeof doubtStep.sel === 'number' ? tarifaPara(j)[doubtStep.sel] : null;
+      j.revision = o ? {...o, nota: doubtStep.nota}
+        : {nom: 'Otra avería', diag: 'Avería distinta, según la revisión de Plan Repara.', precio: null, pieza: j.pieza, piezaTxt: j.piezaTxt, nota: doubtStep.nota};
+      closeSheet(); render();
+      return toast('Enviado a Plan Repara. Revisamos el vídeo con tu comentario y te avisamos.');
+    }
+    if (t.dataset.revOk) {
+      const j = S.disp.find(x => x.id === +t.dataset.revOk), c = j.revision;
+      const nuevo = c.precio || Math.round(j.precio * 1.4 / 10) * 10 - 1;
+      Object.assign(j, {precio: nuevo, pieza: c.pieza, piezaTxt: c.piezaTxt, diag: c.diag, reservado: true});
+      delete j.revision; render();
+      return toast(`¡Bien visto! El cliente acepta ${price(nuevo)}. Te lo guardamos 30 minutos para que lo aceptes.`);
+    }
+    if (t.dataset.revNo) {
+      S.disp = S.disp.filter(x => x.id !== +t.dataset.revNo); render();
+      return toast('El cliente no quiere repararlo a ese precio. No va nadie y nadie pierde dinero.');
+    }
+    if (t.dataset.revKeep) {
+      const j = S.disp.find(x => x.id === +t.dataset.revKeep);
+      delete j.revision; render();
+      return toast('Plan Repara ha revisado el vídeo y mantiene el diagnóstico. Puedes aceptarlo o no.');
+    }
     if (t.dataset.osel !== undefined) { otherStep.sel = t.dataset.osel === 'otra' ? 'otra' : +t.dataset.osel; return openOther(otherStep.id, true); }
     if (t.hasAttribute('data-ofoto')) { otherStep.foto = true; return openOther(otherStep.id, true); }
     if (t.dataset.sendOther) {
@@ -711,6 +780,7 @@ p{margin:0}
       if (t.dataset.chip === 'zonasOn') content.querySelector('.sec-title span').textContent = `${S.zonasOn.length} activas`;
     }
   });
+  document.addEventListener('input', e => { if (e.target.id === 'dnota' && doubtStep) doubtStep.nota = e.target.value; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
 
   render();
