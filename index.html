@@ -211,6 +211,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .nums span{font-size:13px;color:var(--on-navy-2)}
 .calc-out .btn{width:100%;position:relative}
 .disclaimer{font-size:12.5px;color:var(--on-navy-2);text-align:center;position:relative}
+.war{position:relative;margin:0;padding:10px 14px;border-radius:12px;background:rgba(255,209,92,.12);border:1px solid rgba(255,209,92,.35);color:#FFE7A8;font-size:14px;line-height:1.45;text-align:center}
 
 /* Garantías */
 .promise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
@@ -535,7 +536,7 @@ footer a{color:#fff}
               <div class="msg them quote" data-step>
                 <div class="qh"><span lang="ca">Preu tancat</span><span lang="es">Precio cerrado</span><span>✓</span></div>
                 <div class="qb">
-                  <div class="price">149 €</div>
+                  <div class="price">189 €</div>
                   <ul>
                     <li><svg><use href="#i-check"/></svg><span lang="ca">Peça, mà d'obra i desplaçament</span><span lang="es">Pieza, mano de obra y desplazamiento</span></li>
                     <li><svg><use href="#i-check"/></svg><span lang="ca">Pagues quan funcioni</span><span lang="es">Pagas cuando funcione</span></li>
@@ -620,6 +621,7 @@ footer a{color:#fff}
             </svg>
           </div>
           <div class="verdict" id="verdict"><h3></h3><p></p></div>
+          <p class="war" id="o-war" hidden><span lang="ca">Té menys de 3 anys? Mira primer si t'ho cobreix la garantia legal (no cobreix cops ni líquids).</span><span lang="es">¿Tiene menos de 3 años? Mira primero si te lo cubre la garantía legal (no cubre golpes ni líquidos).</span></p>
           <div class="nums">
             <div><b id="o-rep">—</b><span lang="ca">reparació orientativa</span><span lang="es">reparación orientativa</span></div>
             <div><b id="o-new">—</b><span lang="ca">un de nou, aprox.</span><span lang="es">uno nuevo, aprox.</span></div>
@@ -627,7 +629,7 @@ footer a{color:#fff}
             <div><b id="o-kg">—</b><span lang="ca">de residus evitats</span><span lang="es">de residuos evitados</span></div>
           </div>
           <a class="btn btn-green" href="#" data-wa="calc" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Vull el preu tancat</span><span lang="es">Quiero el precio cerrado</span></a>
-          <p class="disclaimer"><span lang="ca">Preus orientatius a Barcelona, amb IVA i desplaçament. El preu tancat te'l donem en veure el vídeo.</span><span lang="es">Precios orientativos en Barcelona, con IVA y desplazamiento. El precio cerrado te lo damos al ver el vídeo.</span></p>
+          <p class="disclaimer"><span lang="ca">Preus orientatius a Barcelona amb IVA (i desplaçament, en electrodomèstics), calculats amb dades de l'OCU, Habitissimo, Cronoshare i tarifes de serveis tècnics. Seguim la regla de l'OCU: si reparar costa més de la meitat que un de nou, no compensa. El preu tancat te'l donem en veure el vídeo.</span><span lang="es">Precios orientativos en Barcelona con IVA (y desplazamiento, en electrodomésticos), calculados con datos de la OCU, Habitissimo, Cronoshare y tarifas de servicios técnicos. Seguimos la regla de la OCU: si reparar cuesta más de la mitad que uno nuevo, no compensa. El precio cerrado te lo damos al ver el vídeo.</span></p>
         </div>
       </div>
     </div>
@@ -846,37 +848,42 @@ footer a{color:#fff}
     altre: {ca: 'un altre aparell espatllat', es: 'otro aparato estropeado'}
   };
 
-  // Preus orientatius (IVA i desplaçament inclosos), preu d'un de nou, vida útil (anys) i pes (kg).
+  // Preus orientatius per a Barcelona, IVA inclòs (i desplaçament, en electrodomèstics).
+  // Calculats com a peça + mà d'obra (45-65 €/h) + desplaçament (~25 €) + IVA, contrastats amb
+  // OCU, Habitissimo, Cronoshare i tarifes de serveis tècnics oficials (2025-2026).
+  // nou: preu d'un aparell nou equivalent; vida: vida útil mitjana (anys, OCU/EEA); kg: pes aproximat.
   const CALC = {
-    rentadora: {icon: 'washer', name: {ca: 'Rentadora', es: 'Lavadora'}, art: {ca: 'la rentadora', es: 'la lavadora'}, nou: 400, vida: 11, kg: 70, max: 15, faults: [
-      {ca: 'No desguassa', es: 'No desagua', min: 70, max: 110},
-      {ca: 'No centrifuga i fa soroll', es: 'No centrifuga y hace ruido', min: 140, max: 220},
-      {ca: 'El tambor no gira', es: 'El tambor no gira', min: 80, max: 130},
-      {ca: "No escalfa l'aigua", es: 'No calienta el agua', min: 90, max: 130},
-      {ca: 'La porta no obre o no tanca', es: 'La puerta no abre o no cierra', min: 70, max: 110}]},
-    rentaplats: {icon: 'dish', name: {ca: 'Rentaplats', es: 'Lavavajillas'}, art: {ca: 'el rentaplats', es: 'el lavavajillas'}, nou: 450, vida: 10, kg: 45, max: 15, faults: [
-      {ca: 'Queda aigua al fons', es: 'Queda agua en el fondo', min: 75, max: 115},
-      {ca: 'No escalfa o no asseca', es: 'No calienta o no seca', min: 100, max: 160},
-      {ca: 'Perd aigua', es: 'Pierde agua', min: 60, max: 100},
-      {ca: 'No renta bé', es: 'No lava bien', min: 120, max: 180}]},
-    frigorific: {icon: 'fridge', name: {ca: 'Frigorífic', es: 'Frigorífico'}, art: {ca: 'el frigorífic', es: 'el frigorífico'}, nou: 650, vida: 14, kg: 60, max: 20, faults: [
-      {ca: 'No refreda', es: 'No enfría', min: 80, max: 140},
-      {ca: 'Fa gel al darrere', es: 'Hace hielo detrás', min: 90, max: 140},
-      {ca: 'El ventilador fa soroll', es: 'El ventilador hace ruido', min: 80, max: 120},
-      {ca: 'La porta no tanca bé', es: 'La puerta no cierra bien', min: 70, max: 120}]},
-    forn: {icon: 'oven', name: {ca: 'Forn', es: 'Horno'}, art: {ca: 'el forn', es: 'el horno'}, nou: 350, vida: 15, kg: 35, max: 20, faults: [
-      {ca: 'No escalfa per sota', es: 'No calienta por abajo', min: 80, max: 120},
-      {ca: 'No escalfa gens', es: 'No calienta nada', min: 70, max: 120},
-      {ca: 'El ventilador no gira', es: 'El ventilador no gira', min: 90, max: 140}]},
-    mobil: {icon: 'phone', name: {ca: 'Mòbil', es: 'Móvil'}, art: {ca: 'el mòbil', es: 'el móvil'}, nou: 350, vida: 5, kg: 0.2, max: 8, faults: [
-      {ca: 'Pantalla trencada', es: 'Pantalla rota', min: 80, max: 250},
-      {ca: 'La bateria dura poc', es: 'La batería dura poco', min: 50, max: 100},
-      {ca: 'No carrega', es: 'No carga', min: 50, max: 90},
-      {ca: 'Càmera o altaveu', es: 'Cámara o altavoz', min: 50, max: 120}]}
+    rentadora: {icon: 'washer', name: {ca: 'Rentadora', es: 'Lavadora'}, art: {ca: 'la rentadora', es: 'la lavadora'}, nou: 430, vida: 11, kg: 70, max: 15, faults: [
+      {ca: 'No desguassa', es: 'No desagua', min: 70, max: 130},
+      {ca: 'No centrifuga i fa soroll', es: 'No centrifuga y hace ruido', min: 150, max: 260},
+      {ca: 'El tambor no gira', es: 'El tambor no gira', min: 85, max: 150},
+      {ca: "No escalfa l'aigua", es: 'No calienta el agua', min: 85, max: 150},
+      {ca: 'La porta no obre o no tanca', es: 'La puerta no abre o no cierra', min: 75, max: 120}]},
+    rentaplats: {icon: 'dish', name: {ca: 'Rentaplats', es: 'Lavavajillas'}, art: {ca: 'el rentaplats', es: 'el lavavajillas'}, nou: 480, vida: 11, kg: 45, max: 15, faults: [
+      {ca: 'Queda aigua al fons', es: 'Queda agua en el fondo', min: 70, max: 140},
+      {ca: 'No escalfa o no asseca', es: 'No calienta o no seca', min: 110, max: 220},
+      {ca: 'Perd aigua', es: 'Pierde agua', min: 70, max: 160},
+      {ca: 'No renta bé', es: 'No lava bien', min: 150, max: 270}]},
+    frigorific: {icon: 'fridge', name: {ca: 'Frigorífic', es: 'Frigorífico'}, art: {ca: 'el frigorífic', es: 'el frigorífico'}, nou: 700, vida: 12, kg: 65, max: 20, faults: [
+      {ca: 'No refreda prou', es: 'No enfría bien', min: 90, max: 180},
+      {ca: 'Fa gel al darrere', es: 'Hace hielo detrás', min: 110, max: 200},
+      {ca: 'El ventilador fa soroll', es: 'El ventilador hace ruido', min: 90, max: 160},
+      {ca: 'La porta no tanca bé', es: 'La puerta no cierra bien', min: 90, max: 190},
+      {ca: 'El motor no arrenca', es: 'El motor no arranca', min: 300, max: 500}]},
+    forn: {icon: 'oven', name: {ca: 'Forn', es: 'Horno'}, art: {ca: 'el forn', es: 'el horno'}, nou: 400, vida: 15, kg: 35, max: 20, faults: [
+      {ca: 'No escalfa per sota', es: 'No calienta por abajo', min: 90, max: 170},
+      {ca: 'No escalfa gens', es: 'No calienta nada', min: 85, max: 200},
+      {ca: 'El ventilador no gira', es: 'El ventilador no gira', min: 100, max: 180}]},
+    mobil: {icon: 'phone', name: {ca: 'Mòbil', es: 'Móvil'}, art: {ca: 'el mòbil', es: 'el móvil'}, nou: 540, vida: 4, kg: 0.2, max: 8, faults: [
+      {ca: 'Pantalla trencada (gamma mitjana)', es: 'Pantalla rota (gama media)', min: 70, max: 150, nou: 300},
+      {ca: 'Pantalla trencada (iPhone o gamma alta)', es: 'Pantalla rota (iPhone o gama alta)', min: 180, max: 380, nou: 1000},
+      {ca: 'La bateria dura poc', es: 'La batería dura poco', min: 50, max: 110},
+      {ca: 'No carrega', es: 'No carga', min: 40, max: 90},
+      {ca: 'Càmera o altaveu', es: 'Cámara o altavoz', min: 50, max: 150}]}
   };
 
   const VERDICT = {
-    yes: {cls: 'v-yes', ca: ['Val la pena reparar-lo', "La reparació costa molt menys que un de nou i a l'aparell encara li queda vida."], es: ['Vale la pena repararlo', 'La reparación cuesta mucho menos que uno nuevo y al aparato aún le queda vida.']},
+    yes: {cls: 'v-yes', ca: ['Val la pena reparar-lo', "La reparació costa menys de la meitat que un de nou i a l'aparell encara li queda vida."], es: ['Vale la pena repararlo', 'La reparación cuesta menos de la mitad que uno nuevo y al aparato aún le queda vida.']},
     maybe: {cls: 'v-maybe', ca: ["Depèn de l'avaria exacta", "Envia'ns el vídeo: si no compensa, t'ho direm i no et costarà res."], es: ['Depende de la avería exacta', 'Mándanos el vídeo: si no compensa, te lo diremos y no te costará nada.']},
     no: {cls: 'v-no', ca: ['Probablement no compensa', "Per l'edat o pel preu, potser surt més a compte un de nou. T'ho confirmem gratis amb el vídeo."], es: ['Probablemente no compensa', 'Por la edad o el precio, quizá salga más a cuenta uno nuevo. Te lo confirmamos gratis con el vídeo.']}
   };
@@ -897,12 +904,13 @@ footer a{color:#fff}
       ? `Hola! Tinc ${what} a Barcelona. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
       : `¡Hola! Tengo ${what} en Barcelona. Os envío un vídeo de la avería y una foto de la etiqueta.`;
   };
+  const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
   const calcMsg = () => {
     const d = CALC[calc.app], f = d.faults[calc.fault];
     const yrs = calc.age === 0 ? (lang === 'ca' ? "menys d'1 any" : 'menos de 1 año') : `${calc.age} ${lang === 'ca' ? (calc.age === 1 ? 'any' : 'anys') : (calc.age === 1 ? 'año' : 'años')}`;
     return lang === 'ca'
-      ? `Hola! Tinc un problema amb ${d.art.ca}: ${f.ca.toLowerCase()}. Té uns ${yrs}. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
-      : `¡Hola! Tengo un problema con ${d.art.es}: ${f.es.toLowerCase()}. Tiene unos ${yrs}. Os envío un vídeo de la avería y una foto de la etiqueta.`;
+      ? `Hola! Tinc un problema amb ${d.art.ca}: ${lc(f.ca)}. Té uns ${yrs}. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
+      : `¡Hola! Tengo un problema con ${d.art.es}: ${lc(f.es)}. Tiene unos ${yrs}. Os envío un vídeo de la avería y una foto de la etiqueta.`;
   };
   const plusMsg = () => lang === 'ca'
     ? "Hola! M'interessa Repara Plus. Aviseu-me quan estigui disponible, si us plau."
@@ -931,13 +939,21 @@ footer a{color:#fff}
       `<button type="button" class="fault" role="radio" data-fault="${i}" aria-checked="${i === calc.fault}">${f[lang]}</button>`).join('');
   };
   const ageText = n => n === 0 ? (lang === 'ca' ? "Menys d'1 any" : 'Menos de 1 año') : `${n} ${lang === 'ca' ? (n === 1 ? 'any' : 'anys') : (n === 1 ? 'año' : 'años')}`;
+  // Regla de l'OCU: si reparar costa més del 50 % d'un de nou, no compensa; si l'aparell ja
+  // ha passat la vida útil i la reparació supera els 200 €, tampoc.
+  const ZONES = {yes: [5, 33], maybe: [44, 61], no: [71, 95]};
   const compute = () => {
     const d = CALC[calc.app], f = d.faults[calc.fault];
+    const nou = f.nou || d.nou;
     const mid = (f.min + f.max) / 2;
-    const ratio = mid / d.nou, ageR = Math.min(calc.age / d.vida, 1);
-    const p = Math.max(0, Math.min(100, (ratio / 0.6) * 60 + ageR * 40));
-    const v = p < 50 ? 'yes' : p < 72 ? 'maybe' : 'no';
-    return {d, f, mid, p, v};
+    const ratio = mid / nou, ageR = calc.age / d.vida;
+    let v;
+    if (ratio > 0.5 || ageR >= 1.35 || (ageR > 0.9 && mid > 200)) v = 'no';
+    else if (ageR > 0.9 || (ratio > 0.42 && ageR > 0.6)) v = 'maybe';
+    else v = 'yes';
+    const c = Math.max(0, Math.min(1, (ratio / 0.6) * 0.6 + Math.min(ageR, 1.35) / 1.35 * 0.4));
+    const [lo, hi] = ZONES[v];
+    return {d, f, nou, mid, p: lo + (hi - lo) * c, v};
   };
   const update = () => {
     const d = CALC[calc.app];
@@ -955,9 +971,10 @@ footer a{color:#fff}
     box.querySelector('h3').textContent = vd[lang][0];
     box.querySelector('p').textContent = vd[lang][1];
     $('#o-rep').textContent = `${r.f.min}–${eur(r.f.max)}`;
-    $('#o-new').textContent = eur(r.d.nou);
-    const save = Math.max(0, r.d.nou - r.mid);
-    $('#o-save').textContent = save > 0 ? '≈ ' + eur(Math.round(save / 10) * 10) : '—';
+    $('#o-new').textContent = eur(r.nou);
+    $('#o-war').hidden = calc.age >= 3;
+    const save = Math.max(0, r.nou - r.mid);
+    $('#o-save').textContent = save > 0 && r.v !== 'no' ? '≈ ' + eur(Math.round(save / 10) * 10) : '—';
     $('#o-kg').textContent = r.d.kg < 1 ? `≈ ${Math.round(r.d.kg * 1000)} g` : `≈ ${r.d.kg} kg`;
     refreshLinks();
   };
