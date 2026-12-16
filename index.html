@@ -2,258 +2,689 @@
 <html lang="ca" data-lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan Repara Barcelona</title>
-<meta name="description" content="Envia un vídeo de l'avaria i et donem un preu tancat abans que vingui ningú. Tècnics verificats a Barcelona i 12 mesos de garantia.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan Repara · Reparacions a domicili a Barcelona</title>
+<meta name="description" content="Envia un vídeo de l'avaria per WhatsApp i et donem un preu tancat abans que vingui ningú. Tècnics de barri a Barcelona i 12 mesos de garantia.">
+<link rel="canonical" href="https://planrepara.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#02203C">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://planrepara.com/">
+<meta property="og:title" content="Plan Repara · El preu de la reparació, abans que vingui ningú">
+<meta property="og:description" content="Envia un vídeo de l'avaria per WhatsApp i rep un preu tancat. Tècnics de barri a Barcelona i 12 mesos de garantia.">
+<meta property="og:image" content="https://planrepara.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
 <style>
-/* VOZ: un vecino de confianza que habla claro; bilingüe sin ruido.
-   IDEA: la etiqueta de taller que se ata al aparato con el precio escrito.
-   IMAGEN: una conversación con el vídeo de la avería y la etiqueta amarilla del precio colgando.
-   COLOR Y TIPO: petróleo dominante, blanco de apoyo, amarillo etiqueta como acento; Archivo ancho en títulos, Archivo en texto, Plex Mono solo en la etiqueta.
-   LAYOUT: banda petróleo a sangre con título y conversación; después bandas blancas: pasos, garantías, qué reparamos, zona, preguntas y técnicos. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#FFFFFF,#0E1514); --ink:light-dark(#14201E,#E6EEEC); --muted:light-dark(#4D5C58,#9DAEAA);
-  --line:light-dark(#D7E0DD,#28342F); --soft:light-dark(#EEF5F3,#131E1C);
-  --brand:light-dark(#0D5C53,#0E4740); --on-brand:light-dark(#FFFFFF,#EAF4F2); --on-brand-2:light-dark(#CFE6E1,#A9C9C2);
-  --brand-ink:light-dark(#0D5C53,#62C7B6);
-  --amber:#F2B01E; --amber-ink:#2A1E00;
-  --chat:light-dark(#F4F8F7,#0F1918); --me:light-dark(#D9EEE8,#1C3D37); --them:light-dark(#FFFFFF,#182322);
-  --card-shadow:light-dark(0 30px 60px -30px rgba(6,40,35,.55),0 30px 60px -30px rgba(0,0,0,.8));
-  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{
+  color-scheme:light;
+  --navy:#02203C; --navy-2:#0A3157; --navy-3:#123E6B;
+  --green:#03A03D; --green-ink:#017A2E; --green-soft:#E6F6EC; --green-glow:rgba(3,160,61,.35);
+  --ink:#0E1B2B; --muted:#4F5E6E; --line:#DDE5EC; --bg:#FFFFFF; --soft:#F3F7FA;
+  --on-navy:#FFFFFF; --on-navy-2:#B9C9DA;
+  --radius:22px;
+  --shadow:0 24px 60px -28px rgba(2,32,60,.45);
+  --shadow-sm:0 10px 30px -18px rgba(2,32,60,.45);
+  --display:"Poppins","Segoe UI",Arial,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
 html[data-lang="ca"] [lang="es"],html[data-lang="es"] [lang="ca"]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-.wrap{max-width:1180px;margin:0 auto}
-.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
-h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,5vw,52px);line-height:1.04;font-weight:800;font-stretch:115%;letter-spacing:-.01em}
-h2{font-size:clamp(26px,3.2vw,36px);line-height:1.08;font-weight:800;font-stretch:112%}
-h3{font-size:19px;line-height:1.2;font-weight:700;font-stretch:108%}
+img,svg{display:block}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:clamp(36px,5.4vw,62px);line-height:1.04;font-weight:800}
+h2{font-size:clamp(28px,3.6vw,44px);line-height:1.08;font-weight:800}
+h3{font-size:19px;line-height:1.25;font-weight:700}
 p{margin:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--green-ink)}
+.eyebrow::before{content:"";width:18px;height:2px;background:currentColor;border-radius:2px}
+.section{padding:clamp(64px,9vw,120px) 0}
+.section-head{display:grid;gap:14px;max-width:44em;margin-bottom:clamp(32px,5vw,56px)}
+.section-head p{color:var(--muted);font-size:clamp(17px,1.5vw,19px)}
+.center{text-align:center;margin-left:auto;margin-right:auto;justify-items:center}
 
-/* Banda principal */
-.hero{background:var(--brand);color:var(--on-brand);padding-top:20px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:clamp(28px,5vw,56px)}
-.mark{display:flex;align-items:center;gap:10px;font:800 16px/1 var(--display);font-stretch:125%}
-.mark svg{width:30px;height:30px;flex:none}
-.langs{display:flex;border:1.5px solid var(--on-brand-2);border-radius:999px;padding:3px}
-.langs button{border:0;background:none;color:var(--on-brand);font:700 14px/1 var(--body);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:36px}
-.langs button[aria-pressed="true"]{background:var(--on-brand);color:var(--brand)}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"copy pic" "ctl pic";column-gap:clamp(32px,5vw,72px);row-gap:28px;align-items:start}
-.copy{grid-area:copy;display:grid;gap:18px}
-.copy p{font-size:clamp(17px,1.6vw,19px);color:var(--on-brand-2);max-width:34em}
-.ctl{grid-area:ctl;display:grid;gap:14px}
-.pic{grid-area:pic;align-self:center}
-.label{font-weight:700;font-size:15px}
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;border:0;font:700 19px/1.1 var(--display);text-decoration:none;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.btn svg{width:22px;height:22px;flex:none}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 14px 30px -12px var(--green-glow)}
+.btn-green:hover{background:#029236;transform:translateY(-2px);box-shadow:0 18px 36px -12px var(--green-glow)}
+.btn-ghost{background:transparent;color:inherit;border:1.5px solid currentColor;font-size:16px;min-height:48px;padding:0 20px}
+.btn-sm{min-height:42px;padding:0 18px;font-size:15px}
+
+/* Cabecera */
+.nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s ease,box-shadow .3s ease,color .3s ease;color:#fff}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+.nav.solid{background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 1px 0 var(--line);color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 21px/1 var(--display);letter-spacing:-.02em}
+.brand svg{width:38px;height:38px;flex:none}
+.brand .r{color:var(--green)}
+.nav-links{display:flex;gap:26px;font-weight:600;font-size:15px}
+.nav-links a{text-decoration:none;opacity:.85}
+.nav-links a:hover{opacity:1;color:var(--green)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.langs{display:flex;border:1.5px solid currentColor;border-radius:999px;padding:3px;opacity:.95}
+.langs button{border:0;background:none;font:700 13px/1 var(--body);padding:8px 11px;border-radius:999px;cursor:pointer;min-height:34px;color:inherit}
+.langs button[aria-pressed="true"]{background:currentColor}
+.langs button[aria-pressed="true"] span{color:var(--navy)}
+.nav.solid .langs button[aria-pressed="true"] span{color:#fff}
+.nav .btn-sm{background:var(--green);color:#fff}
+
+/* Hero */
+.hero{position:relative;background:var(--navy);color:var(--on-navy);padding:124px 0 clamp(64px,8vw,110px);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:
+    radial-gradient(600px 420px at 85% 20%,rgba(3,160,61,.28),transparent 70%),
+    radial-gradient(520px 380px at 5% 95%,rgba(18,62,107,.9),transparent 70%),
+    radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px) 0 0/26px 26px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(36px,5vw,72px);align-items:center}
+.hero-copy{display:grid;gap:22px;justify-items:start}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-size:14px;font-weight:600;color:var(--on-navy-2)}
+.pill i{width:22px;height:22px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.pill i svg{width:13px;height:13px}
+.hero h1 .hl{color:var(--green);position:relative;white-space:nowrap}
+.hero h1 .hl::after{content:"";position:absolute;left:0;right:0;bottom:.02em;height:.14em;background:var(--green);opacity:.28;border-radius:4px}
+.hero-sub{font-size:clamp(17px,1.6vw,20px);color:var(--on-navy-2);max-width:33em}
+.pick{display:grid;gap:12px;width:100%}
+.pick-label{font-weight:700;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--on-brand-2);background:transparent;color:var(--on-brand);font:600 15px/1 var(--body);cursor:pointer}
-.chip svg{width:20px;height:20px}
-.chip[aria-pressed="true"]{background:var(--on-brand);color:var(--brand);border-color:var(--on-brand)}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:16px;background:var(--amber);color:var(--amber-ink);font:800 18px/1.1 var(--display);font-stretch:108%;text-decoration:none;justify-self:start;box-shadow:0 10px 24px -12px rgba(0,0,0,.45)}
-.cta svg{width:22px;height:22px;flex:none}
-.small{font-size:14px;color:var(--on-brand-2)}
-.note{font-size:14px;background:var(--amber);color:var(--amber-ink);padding:10px 12px;border-radius:10px;justify-self:start}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 15px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);color:#fff;font:600 15px/1 var(--body);cursor:pointer;transition:all .2s ease}
+.chip svg{width:21px;height:21px}
+.chip:hover{border-color:rgba(255,255,255,.5);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:#fff;color:var(--navy);border-color:#fff;box-shadow:0 8px 22px -10px rgba(0,0,0,.6)}
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.micro{font-size:14px;color:var(--on-navy-2)}
+.trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:4px}
+.trust span{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#E3ECF5}
+.trust svg{width:20px;height:20px;color:var(--green)}
 
-/* Imagen: conversación y etiqueta */
-.scene{position:relative;max-width:400px;margin:0 auto;padding:0 0 88px 0}
-.chatbox{position:relative;z-index:1;background:var(--chat);color:var(--ink);border-radius:28px;padding:16px;box-shadow:var(--card-shadow);display:grid;gap:10px;transform:rotate(1.5deg)}
-.chat-head{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:1px solid var(--line)}
-.chat-head svg{width:34px;height:34px;flex:none}
-.chat-head b{display:block;font-size:15px}
-.chat-head span{font-size:13px;color:var(--muted)}
-.b{max-width:82%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.4}
-.b.me{justify-self:end;background:var(--me);border-bottom-right-radius:5px}
-.b.them{justify-self:start;background:var(--them);border:1px solid var(--line);border-bottom-left-radius:5px}
-.vid{justify-self:end;width:62%;aspect-ratio:16/10;border-radius:14px;background:var(--brand);display:grid;place-items:center;position:relative;color:var(--on-brand)}
-.vid svg{width:40px;height:40px}
-.vid small{position:absolute;right:10px;bottom:8px;font:600 12px var(--mono)}
-.tag{position:absolute;z-index:2;left:-6px;bottom:0;width:210px;background:var(--amber);color:var(--amber-ink);border-radius:8px 18px 18px 8px;padding:14px 16px 14px 34px;transform:rotate(-7deg);box-shadow:0 14px 28px -14px rgba(0,0,0,.5)}
-.tag::before{content:"";position:absolute;left:12px;top:18px;width:11px;height:11px;border-radius:50%;background:var(--brand);box-shadow:inset 0 0 0 2px var(--amber-ink)}
-.tag .t1{font:700 13px/1.2 var(--body)}
-.tag .t2{font:600 34px/1 var(--mono);margin:6px 0 4px}
-.tag .t3{font:600 13px/1.2 var(--body)}
-.string{position:absolute;left:30px;bottom:96px;width:70px;height:70px;overflow:visible}
-.sample{font-size:13px;color:var(--on-brand-2);text-align:center;margin-top:10px}
+/* Teléfono */
+.stage{position:relative;justify-self:center;width:min(340px,100%)}
+.phone{position:relative;border-radius:46px;padding:12px;background:linear-gradient(160deg,#1D3F66,#081A30);box-shadow:0 50px 90px -40px rgba(0,0,0,.8),inset 0 0 0 1.5px rgba(255,255,255,.12);transform:rotate(-2deg)}
+.screen{border-radius:36px;overflow:hidden;background:#EFEAE2;height:600px;display:flex;flex-direction:column}
+.wa-head{display:flex;align-items:center;gap:10px;background:#075E54;background:var(--navy);color:#fff;padding:34px 16px 12px}
+.wa-head svg{width:36px;height:36px;background:#fff;border-radius:50%;padding:3px}
+.wa-head b{display:block;font:700 15px/1.2 var(--display)}
+.wa-head small{font-size:12px;color:#9FE3B6}
+.wa-body{flex:1;min-height:0;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden;
+  background:#EEF2F0 radial-gradient(rgba(2,32,60,.06) 1px,transparent 1.2px) 0 0/16px 16px}
+.wa-body>*{flex-shrink:0}
+.msg{max-width:84%;font-size:14px;line-height:1.4;padding:8px 11px;border-radius:14px;box-shadow:0 1px 1px rgba(0,0,0,.08);color:#111B21;transform-origin:bottom left}
+.msg.me{align-self:flex-end;background:#D9FDD3;border-bottom-right-radius:4px;transform-origin:bottom right}
+.msg.them{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.msg time{display:block;text-align:right;font-size:10.5px;color:#667781;margin-top:2px}
+.vid{padding:4px;width:72%}
+.vid .thumb{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/11;background:linear-gradient(160deg,#C9D6E2,#9FB2C5)}
+.vid .thumb svg.wm{position:absolute;left:50%;top:50%;width:46%;transform:translate(-50%,-50%)}
+.vid .play{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(2,32,60,.72);display:grid;place-items:center}
+.vid .play svg{width:18px;height:18px;margin-left:3px}
+.vid .dur{position:absolute;left:8px;bottom:6px;color:#fff;font:600 11px/1 var(--body);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.quote{padding:0;overflow:hidden;width:82%}
+.quote .qh{background:var(--green);color:#fff;padding:8px 12px;font:700 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.quote .qb{padding:10px 12px 12px}
+.quote .price{font:800 34px/1 var(--display);color:var(--navy);letter-spacing:-.02em}
+.quote ul{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:4px;font-size:12.5px;color:#3B4A5A}
+.quote li{display:flex;gap:6px;align-items:center}
+.quote li svg{width:14px;height:14px;color:var(--green);flex:none}
+.quote .acc{display:block;text-align:center;background:var(--green-soft);color:var(--green-ink);font-weight:700;font-size:13px;padding:7px;border-radius:9px}
+.typing{align-self:flex-start;background:#fff;border-radius:14px;border-bottom-left-radius:4px;padding:10px 12px;display:flex;gap:4px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8696A0;animation:dot 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-4px);opacity:1}}
+.wa-input{display:flex;align-items:center;gap:8px;padding:8px 10px 14px;background:#EEF2F0}
+.wa-input span{flex:1;background:#fff;border-radius:999px;padding:9px 14px;font-size:13px;color:#8696A0}
+.wa-input i{width:38px;height:38px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.wa-input i svg{width:18px;height:18px}
+.float{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;background:#fff;color:var(--navy);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap}
+.float small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.float .ic{width:34px;height:34px;border-radius:10px;background:var(--green-soft);display:grid;place-items:center;color:var(--green-ink)}
+.float .ic svg{width:19px;height:19px}
+.f1{left:-58px;top:118px}
+.f2{right:-48px;bottom:96px}
+.sample{text-align:center;font-size:13px;color:var(--on-navy-2);margin-top:18px}
 
-/* Bandas claras */
-.section-head{display:grid;gap:10px;margin-bottom:clamp(24px,4vw,40px);max-width:40em}
-.section-head p{color:var(--muted)}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
-.steps li{display:grid;gap:10px;align-content:start}
-.num{width:44px;height:44px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font:800 19px/1 var(--display)}
-.steps p,.promise p,.fix p,.faq p{color:var(--muted)}
-.soft{background:var(--soft)}
-.promise{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,36px) clamp(24px,4vw,56px)}
-.promise div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;align-items:start}
-.promise svg{grid-row:span 2;width:32px;height:32px;color:var(--brand-ink);margin-top:2px}
-.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px 32px}
-.fix div{display:grid;gap:6px;padding-top:16px;border-top:2px solid var(--brand-ink)}
-.fix svg{width:34px;height:34px;color:var(--brand-ink)}
-.zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:start}
-.districts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
-.districts li{padding:8px 14px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);font-weight:600;font-size:15px}
-.faq{display:grid;gap:0;max-width:820px}
-.faq details{border-bottom:1px solid var(--line);padding:18px 0}
-.faq summary{cursor:pointer;font:700 18px/1.3 var(--display);font-stretch:105%;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:44px;align-items:center}
+/* Cifras */
+.stats{position:relative;z-index:3;margin-top:-44px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.stat{padding:26px 22px;display:grid;gap:4px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat b{font:800 clamp(30px,3.2vw,40px)/1 var(--display);color:var(--navy);letter-spacing:-.02em}
+.stat b em{font-style:normal;color:var(--green)}
+.stat > span{font-size:15px;color:var(--muted);line-height:1.35}
+
+/* Pasos */
+.steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;list-style:none;margin:0;padding:0}
+.steps::before{content:"";position:absolute;left:12%;right:12%;top:34px;height:3px;background:var(--line);border-radius:3px}
+.steps::after{content:"";position:absolute;left:12%;right:12%;top:34px;height:3px;background:var(--green);border-radius:3px;transform:scaleX(0);transform-origin:left;transition:transform 1.6s cubic-bezier(.2,.7,.2,1) .2s}
+.steps.in::after{transform:scaleX(1)}
+.steps li{position:relative;display:grid;gap:12px;justify-items:center;text-align:center;padding:0 6px}
+.step-ic{width:70px;height:70px;border-radius:22px;background:#fff;border:2px solid var(--line);display:grid;place-items:center;color:var(--navy);position:relative;z-index:1;transition:all .4s ease}
+.step-ic svg{width:32px;height:32px}
+.step-ic b{position:absolute;top:-9px;right:-9px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:700 13px/26px var(--display);text-align:center}
+.steps.in .step-ic{border-color:var(--green);background:var(--green-soft);color:var(--green-ink)}
+.steps li p{color:var(--muted);font-size:16px;max-width:17em}
+
+/* Calculadora */
+.calc-sec{background:var(--soft)}
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);background:#fff;border-radius:28px;box-shadow:var(--shadow);overflow:hidden}
+.calc-in{padding:clamp(24px,3.5vw,40px);display:grid;gap:26px}
+.q{display:grid;gap:12px}
+.q-label{display:flex;align-items:center;gap:10px;font:700 16px/1.2 var(--display);color:var(--navy)}
+.q-label i{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:700 13px/26px var(--display);text-align:center;font-style:normal;flex:none}
+.apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.app{display:grid;justify-items:center;gap:8px;padding:14px 6px 12px;border-radius:16px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:600 13.5px/1.2 var(--body);color:var(--ink);transition:all .2s ease;text-align:center}
+.app svg{width:30px;height:30px;color:var(--navy)}
+.app:hover{border-color:var(--navy-3);transform:translateY(-2px)}
+.app[aria-checked="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px rgba(3,160,61,.15)}
+.app[aria-checked="true"] svg{color:var(--green-ink)}
+.faults{display:flex;flex-wrap:wrap;gap:8px}
+.fault{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:500 15px/1 var(--body);transition:all .2s ease}
+.fault:hover{border-color:var(--navy-3)}
+.fault[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.age{display:grid;gap:8px}
+.age-row{display:flex;justify-content:space-between;align-items:baseline}
+.age-row output{font:700 18px/1 var(--display);color:var(--navy)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--green) var(--p,40%),var(--line) var(--p,40%));outline-offset:6px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--green);box-shadow:0 4px 10px rgba(2,32,60,.25)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--green);box-shadow:0 4px 10px rgba(2,32,60,.25)}
+.age small{color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+.calc-out{background:var(--navy);color:#fff;padding:clamp(24px,3.5vw,40px);display:grid;gap:20px;align-content:start;position:relative;overflow:hidden}
+.calc-out::before{content:"";position:absolute;width:420px;height:420px;right:-180px;top:-200px;border-radius:50%;background:radial-gradient(circle,rgba(3,160,61,.35),transparent 70%)}
+.gauge{position:relative;width:100%;max-width:300px;margin:0 auto}
+.gauge svg{width:100%;height:auto;overflow:visible}
+.needle{transform-origin:150px 150px;transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.verdict{text-align:center;display:grid;gap:6px;position:relative}
+.verdict h3{font-size:24px}
+.verdict p{color:var(--on-navy-2);font-size:15.5px;max-width:26em;margin:0 auto}
+.v-yes h3{color:#5BE08C}.v-maybe h3{color:#FFD15C}.v-no h3{color:#FF9B8A}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
+.nums div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}
+.nums b{display:block;font:800 22px/1.1 var(--display);letter-spacing:-.01em}
+.nums span{font-size:13px;color:var(--on-navy-2)}
+.calc-out .btn{width:100%;position:relative}
+.disclaimer{font-size:12.5px;color:var(--on-navy-2);text-align:center;position:relative}
+
+/* Garantías */
+.promise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:26px 22px;display:grid;gap:12px;align-content:start;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:transparent}
+.card .ic{width:52px;height:52px;border-radius:16px;background:var(--green-soft);color:var(--green-ink);display:grid;place-items:center}
+.card .ic svg{width:27px;height:27px}
+.card p{color:var(--muted);font-size:15.5px}
+
+/* Comparativa */
+.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.opt{border-radius:var(--radius);padding:28px 24px;background:var(--soft);display:grid;gap:18px;align-content:start}
+.opt h3{font-size:20px}
+.opt ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.opt li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;font-size:15.5px;line-height:1.4}
+.opt li small{display:block;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.mk svg{width:14px;height:14px}
+.mk.ok{background:var(--green);color:#fff}
+.mk.ko{background:#E4E9EE;color:#7A8896}
+.opt.best{background:var(--navy);color:#fff;box-shadow:var(--shadow);transform:translateY(-10px);position:relative}
+.opt.best li small{color:var(--on-navy-2)}
+.opt.best .tag{position:absolute;top:-14px;left:24px;background:var(--green);color:#fff;font:700 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border-radius:999px}
+
+/* Qué reparamos */
+.fix{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.fix a{display:grid;gap:10px;align-content:start;text-decoration:none;padding:22px 18px;border-radius:20px;background:#fff;border:1.5px solid var(--line);transition:all .25s ease}
+.fix a:hover{border-color:var(--green);transform:translateY(-4px);box-shadow:var(--shadow-sm)}
+.fix svg{width:36px;height:36px;color:var(--navy)}
+.fix p{font-size:14.5px;color:var(--muted);line-height:1.45}
+.fix .go{font-weight:700;font-size:14px;color:var(--green-ink);display:inline-flex;gap:6px;align-items:center}
+
+/* Zona */
+.zone{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.districts{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.districts li{padding:10px 16px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.districts li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+.districts li.soon{color:var(--muted);border-style:dashed}
+.districts li.soon::before{background:#B5C2CF}
+
+/* Técnicos */
+.tech{background:var(--navy);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.tech::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(560px 400px at 0% 0%,rgba(3,160,61,.25),transparent 70%),radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px) 0 0/26px 26px}
+.tech-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.tech .eyebrow{color:#5BE08C}
+.tech-copy{display:grid;gap:18px;justify-items:start}
+.tech-copy p{color:var(--on-navy-2);font-size:18px}
+.perks{display:grid;gap:14px}
+.perk{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 16px;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.perk .ic{grid-row:span 2;width:48px;height:48px;border-radius:14px;background:var(--green);display:grid;place-items:center}
+.perk .ic svg{width:24px;height:24px}
+.perk p{color:var(--on-navy-2);font-size:15px}
+
+/* FAQ */
+.faq{max-width:860px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:0 22px;transition:border-color .2s ease,box-shadow .2s ease}
+.faq details[open]{border-color:var(--green);box-shadow:var(--shadow-sm)}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;font:700 17px/1.3 var(--display);color:var(--navy)}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";font-size:26px;line-height:1;color:var(--brand-ink);flex:none}
-.faq details[open] summary::after{content:"–"}
-.faq p{margin-top:8px;max-width:40em}
-.tech{background:var(--brand);color:var(--on-brand)}
-.tech .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:center}
-.tech p{color:var(--on-brand-2);margin-top:10px;max-width:36em}
-.tech-ctl{display:grid;gap:10px;justify-items:start}
-footer{padding:28px max(5vw,16px) 40px;font-size:14px;color:var(--muted)}
-footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-footer .wrap{display:grid;gap:8px}
+.faq summary i{width:30px;height:30px;border-radius:50%;background:var(--green-soft);flex:none;position:relative;transition:transform .3s ease,background .3s ease}
+.faq summary i::before,.faq summary i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;margin:-1px 0 0 -6px;background:var(--green-ink);border-radius:2px}
+.faq summary i::after{transform:rotate(90deg);transition:transform .3s ease}
+.faq details[open] summary i{background:var(--green);transform:rotate(180deg)}
+.faq details[open] summary i::before{background:#fff}
+.faq details[open] summary i::after{transform:rotate(0);background:#fff}
+.faq details p{color:var(--muted);padding:0 0 20px;max-width:44em}
 
-@media (max-width:860px){
-  .hero-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "pic" "ctl"}
-  .steps{grid-template-columns:minmax(0,1fr)}
-  .promise,.zone{grid-template-columns:minmax(0,1fr)}
-  .tech .wrap{grid-template-columns:minmax(0,1fr)}
+/* CTA final */
+.final{padding:0 0 clamp(64px,9vw,110px)}
+.final-box{background:linear-gradient(120deg,var(--green),#028A34);color:#fff;border-radius:32px;padding:clamp(32px,5vw,60px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center;position:relative;overflow:hidden;isolation:isolate}
+.final-box::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.2px) 0 0/22px 22px}
+.final-box p{font-size:18px;opacity:.92;margin-top:10px}
+.btn-white{background:#fff;color:var(--navy);box-shadow:0 14px 30px -14px rgba(0,0,0,.45)}
+.btn-white:hover{transform:translateY(-2px)}
+
+/* Pie */
+footer{background:var(--navy);color:var(--on-navy-2);padding:48px 0 calc(40px + env(safe-area-inset-bottom));font-size:14px}
+footer .wrap{display:grid;gap:14px}
+footer .brand{color:#fff;font-size:19px}
+footer .brand svg{width:34px;height:34px}
+footer a{color:#fff}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:18px}
+
+/* Barra móvil */
+.mbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:none;transform:translateY(140%);transition:transform .35s ease}
+.mbar.show{transform:none}
+.mbar .btn{width:100%;box-shadow:0 18px 40px -12px rgba(2,32,60,.6)}
+
+/* Animaciones de entrada */
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal.d1{transition-delay:.1s}.js .reveal.d2{transition-delay:.2s}.js .reveal.d3{transition-delay:.3s}.js .reveal.d4{transition-delay:.4s}
+.js .msg,.js .typing{display:none}
+.js .msg.on{display:block;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+.js .typing.on{display:flex;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+.float{animation:bob 5s ease-in-out infinite}
+.f2{animation-delay:-2.5s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+@media (max-width:1060px){
+  .nav-links{display:none}
+  .promise{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fix{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .f1{left:-24px}.f2{right:-18px}
 }
-@media (max-width:420px){
-  .tag{width:180px}.tag .t2{font-size:28px}
-  .cta{justify-self:stretch}
+@media (max-width:900px){
+  .hero{padding-top:104px}
+  .hero-grid,.calc,.tech-grid,.zone{grid-template-columns:minmax(0,1fr)}
+  .stage{margin-top:12px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(2){border-right:0}
+  .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .steps{grid-template-columns:minmax(0,1fr);gap:26px}
+  .steps::before,.steps::after{left:34px;right:auto;top:30px;bottom:30px;width:3px;height:auto}
+  .steps::after{transform:scaleY(0);transform-origin:top}
+  .steps.in::after{transform:scaleY(1)}
+  .steps li{grid-template-columns:70px minmax(0,1fr);justify-items:start;text-align:left;gap:4px 18px;padding:0}
+  .steps li .step-ic{grid-row:span 2}
+  .compare{grid-template-columns:minmax(0,1fr)}
+  .opt.best{transform:none;order:-1}
+  .final-box{grid-template-columns:minmax(0,1fr)}
+  .mbar{display:block}
+  .nav .btn-sm{display:none}
 }
-@media (prefers-reduced-motion:no-preference){
-  .cta{transition:transform .15s ease}.cta:hover{transform:translateY(-2px)}
+@media (max-width:600px){
+  body{font-size:16px}
+  .apps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fix{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .promise{grid-template-columns:minmax(0,1fr)}
+  .f1{left:-6px;top:84px}.f2{right:-6px;bottom:70px}
+  .float{font-size:13px;padding:8px 11px}
+  .screen{height:540px}
+  .hero-cta .btn{width:100%}
+  .brand{font-size:19px}
+  .langs button{padding:8px 9px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
 
-<header class="hero band">
+<!-- Icono del logo, reutilizado en la página -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <path d="M16 9H42A12 12 0 0 1 54 21V37A12 12 0 0 1 42 49H25L14 58L15 49A11 11 0 0 1 4 38V21A12 12 0 0 1 16 9Z" fill="#fff" stroke="#03A03D" stroke-width="4.5" stroke-linejoin="round"/>
+      <g transform="translate(13 15) scale(1.22)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#02203C" stroke="#02203C" stroke-width="1.7" stroke-linejoin="round"/></g>
+      <circle cx="51" cy="13" r="11" fill="#03A03D" stroke="#fff" stroke-width="3.5"/>
+      <path d="M45.6 13.3l3.7 3.7 7-7.2" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.3-1.96 1.35-.5.05-1.13.07-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.18-4.94-4.37-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.29.58-.36.78-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.37-.43.5-.14.14-.29.3-.13.59.17.29.74 1.22 1.58 1.97 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></symbol>
+    <symbol id="i-washer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8 4.8h.01M10.5 4.8h.01"/><circle cx="12" cy="14.3" r="4.2"/><path d="M9.6 14.8c1-.8 1.9.8 3 0s1.4-.6 1.8-.3"/></g></symbol>
+    <symbol id="i-dish" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8.5 11v6.5M12 11v6.5M15.5 11v6.5"/></g></symbol>
+    <symbol id="i-fridge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 9.5h12M9 4.8v2.2M9 12.5v4"/></g></symbol>
+    <symbol id="i-oven" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M3 8h18M6.5 5.8h.01M9.5 5.8h.01"/><rect x="6" y="10.5" width="12" height="7" rx="1"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2" width="11" height="20" rx="2.6"/><path d="M10.5 18.6h3"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l8.5-8.5H20V12l-8.5 8.5z"/><circle cx="15.5" cy="8.5" r="1.5"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.5-3 8-7 9.5-4-1.5-7-5-7-9.5V6z"/><path d="M9 12l2 2 4-4"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.01"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></g></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h7"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></g></symbol>
+    <symbol id="i-euro" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10V4.5a1.5 1.5 0 0 1 3 0V11M15 10.5V6.5a1.5 1.5 0 0 1 3 0v7.5a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5.2-3L3.6 14.6a1.5 1.5 0 0 1 2.5-1.6L9 16V8.5a1.5 1.5 0 0 1 3 0"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
   <div class="wrap">
-    <div class="top">
-      <div class="mark"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--amber)"/><path d="M8.5 15.5l4.2 4.2L21.5 11" fill="none" stroke="var(--amber-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Plan Repara</div>
+    <a class="brand" href="#top" aria-label="Plan Repara"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></a>
+    <nav class="nav-links" aria-label="Seccions">
+      <a href="#com-funciona"><span lang="ca">Com funciona</span><span lang="es">Cómo funciona</span></a>
+      <a href="#calculadora"><span lang="ca">Calculadora</span><span lang="es">Calculadora</span></a>
+      <a href="#garanties"><span lang="ca">Garanties</span><span lang="es">Garantías</span></a>
+      <a href="#tecnics"><span lang="ca">Tècnics</span><span lang="es">Técnicos</span></a>
+      <a href="#preguntes"><span lang="ca">Preguntes</span><span lang="es">Preguntas</span></a>
+    </nav>
+    <div class="nav-right">
       <div class="langs" role="group" aria-label="Idioma">
-        <button type="button" data-setlang="ca" aria-pressed="true">Català</button>
-        <button type="button" data-setlang="es" aria-pressed="false">Castellano</button>
+        <button type="button" data-setlang="ca" aria-pressed="true"><span>CA</span></button>
+        <button type="button" data-setlang="es" aria-pressed="false"><span>ES</span></button>
       </div>
+      <a class="btn btn-sm" href="#" data-wa="client" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Escriu-nos</span><span lang="es">Escríbenos</span></a>
     </div>
+  </div>
+</header>
 
-    <div class="hero-grid">
-      <div class="copy">
-        <h1><span lang="ca">El preu de la reparació, abans que vingui ningú</span><span lang="es">El precio de la reparación, antes de que venga nadie</span></h1>
-        <p><span lang="ca">Grava un vídeo de l'aparell espatllat i envia'l per WhatsApp. Avui mateix tens el diagnòstic i un preu tancat. Un tècnic verificat de Barcelona ho repara amb 12 mesos de garantia.</span><span lang="es">Graba un vídeo del aparato roto y envíalo por WhatsApp. Hoy mismo tienes el diagnóstico y un precio cerrado. Un técnico verificado de Barcelona lo repara con 12 meses de garantía.</span></p>
-      </div>
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="pill reveal"><i><svg aria-hidden="true" style="color:#fff"><use href="#i-check"/></svg></i><span lang="ca">Reparacions a domicili a Barcelona</span><span lang="es">Reparaciones a domicilio en Barcelona</span></span>
+        <h1 class="reveal d1"><span lang="ca">El preu de la reparació, <span class="hl">abans</span> que vingui ningú</span><span lang="es">El precio de la reparación, <span class="hl">antes</span> de que venga nadie</span></h1>
+        <p class="hero-sub reveal d2"><span lang="ca">Grava un vídeo de l'aparell espatllat i envia'l per WhatsApp. Avui mateix tens el diagnòstic i un preu tancat. Un tècnic del teu barri ho repara amb 12 mesos de garantia.</span><span lang="es">Graba un vídeo del aparato roto y envíalo por WhatsApp. Hoy mismo tienes el diagnóstico y un precio cerrado. Un técnico de tu barrio lo repara con 12 meses de garantía.</span></p>
 
-      <div class="ctl">
-        <p class="label"><span lang="ca">Què s'ha espatllat?</span><span lang="es">¿Qué se ha roto?</span></p>
-        <div class="chips" role="group" aria-label="Aparell">
-          <button type="button" class="chip" data-app="rentadora" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15"/><circle cx="12" cy="14.5" r="4"/></svg><span lang="ca">Rentadora</span><span lang="es">Lavadora</span></button>
-          <button type="button" class="chip" data-app="rentaplats" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8.5 11v7M12 11v7M15.5 11v7"/></svg><span lang="ca">Rentaplats</span><span lang="es">Lavavajillas</span></button>
-          <button type="button" class="chip" data-app="frigorific" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 9.5h12M9 4.5v2.5M9 12v4"/></svg><span lang="ca">Frigorífic</span><span lang="es">Frigorífico</span></button>
-          <button type="button" class="chip" data-app="forn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="6" y="9" width="12" height="8" rx="1"/></svg><span lang="ca">Forn</span><span lang="es">Horno</span></button>
-          <button type="button" class="chip" data-app="mobil" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span lang="ca">Mòbil</span><span lang="es">Móvil</span></button>
-          <button type="button" class="chip" data-app="altre" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span lang="ca">Un altre</span><span lang="es">Otro</span></button>
-        </div>
-        <a class="cta" href="#" data-wa="client" data-note="note-hero" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span lang="ca">Envia el vídeo per WhatsApp</span><span lang="es">Envía el vídeo por WhatsApp</span></a>
-        <p class="note" id="note-hero" hidden><span lang="ca">Encara falta posar el número de WhatsApp en aquesta pàgina.</span><span lang="es">Aún falta poner el número de WhatsApp en esta página.</span></p>
-        <p class="small"><span lang="ca">Sense compromís. El diagnòstic és gratuït.</span><span lang="es">Sin compromiso. El diagnóstico es gratis.</span></p>
-      </div>
-
-      <div class="pic">
-        <div class="scene">
-          <div class="chatbox" role="group" aria-label="Exemple de conversa">
-            <div class="chat-head"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="15" fill="var(--brand)"/><path d="M8.5 15.5l4.2 4.2L21.5 11" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Plan Repara</b><span lang="ca">Tècnics a Barcelona</span><span lang="es">Técnicos en Barcelona</span></div></div>
-            <div class="vid"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--amber)"/><path d="M16 13l11 7-11 7z" fill="var(--amber-ink)"/></svg><small>0:20</small></div>
-            <p class="b me"><span lang="ca">No centrifuga i fa molt de soroll.</span><span lang="es">No centrifuga y hace mucho ruido.</span></p>
-            <p class="b them"><span lang="ca">Diagnòstic: rodaments del tambor. Preu tancat: 149 €, tot inclòs.</span><span lang="es">Diagnóstico: rodamientos del tambor. Precio cerrado: 149 €, todo incluido.</span></p>
-            <p class="b them"><span lang="ca">Et va bé demà de 10 a 12 h?</span><span lang="es">¿Te va bien mañana de 10 a 12 h?</span></p>
-            <p class="b me"><span lang="ca">Perfecte!</span><span lang="es">¡Perfecto!</span></p>
+        <div class="pick reveal d3">
+          <p class="pick-label"><span lang="ca">Què s'ha espatllat?</span><span lang="es">¿Qué se ha roto?</span></p>
+          <div class="chips" role="group" aria-label="Aparell">
+            <button type="button" class="chip" data-app="rentadora" aria-pressed="false"><svg aria-hidden="true"><use href="#i-washer"/></svg><span lang="ca">Rentadora</span><span lang="es">Lavadora</span></button>
+            <button type="button" class="chip" data-app="rentaplats" aria-pressed="false"><svg aria-hidden="true"><use href="#i-dish"/></svg><span lang="ca">Rentaplats</span><span lang="es">Lavavajillas</span></button>
+            <button type="button" class="chip" data-app="frigorific" aria-pressed="false"><svg aria-hidden="true"><use href="#i-fridge"/></svg><span lang="ca">Frigorífic</span><span lang="es">Frigorífico</span></button>
+            <button type="button" class="chip" data-app="forn" aria-pressed="false"><svg aria-hidden="true"><use href="#i-oven"/></svg><span lang="ca">Forn</span><span lang="es">Horno</span></button>
+            <button type="button" class="chip" data-app="mobil" aria-pressed="false"><svg aria-hidden="true"><use href="#i-phone"/></svg><span lang="ca">Mòbil</span><span lang="es">Móvil</span></button>
+            <button type="button" class="chip" data-app="altre" aria-pressed="false"><svg aria-hidden="true"><use href="#i-plus"/></svg><span lang="ca">Un altre</span><span lang="es">Otro</span></button>
           </div>
-          <svg class="string" viewBox="0 0 70 70" aria-hidden="true"><path d="M60 2 C 40 20, 30 40, 14 66" fill="none" stroke="var(--amber-ink)" stroke-width="1.5" stroke-dasharray="1 0"/></svg>
-          <div class="tag" aria-hidden="true">
-            <p class="t1"><span lang="ca">Preu tancat</span><span lang="es">Precio cerrado</span></p>
-            <p class="t2">149 €</p>
-            <p class="t3"><span lang="ca">Garantia 12 mesos</span><span lang="es">Garantía 12 meses</span></p>
+        </div>
+
+        <div class="hero-cta reveal d4">
+          <a class="btn btn-green" href="#" data-wa="client" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Envia el vídeo per WhatsApp</span><span lang="es">Envía el vídeo por WhatsApp</span></a>
+          <span class="micro"><span lang="ca">Diagnòstic gratuït i sense compromís</span><span lang="es">Diagnóstico gratis y sin compromiso</span></span>
+        </div>
+        <div class="trust reveal d4">
+          <span><svg aria-hidden="true"><use href="#i-tag"/></svg><span lang="ca">Preu tancat</span><span lang="es">Precio cerrado</span></span>
+          <span><svg aria-hidden="true"><use href="#i-hand"/></svg><span lang="ca">Pagues quan funciona</span><span lang="es">Pagas cuando funciona</span></span>
+          <span><svg aria-hidden="true"><use href="#i-shield"/></svg><span lang="ca">12 mesos de garantia</span><span lang="es">12 meses de garantía</span></span>
+        </div>
+      </div>
+
+      <div class="stage reveal d2">
+        <div class="float f1" aria-hidden="true"><span class="ic"><svg><use href="#i-clock"/></svg></span><span><span lang="ca">Resposta avui</span><span lang="es">Respuesta hoy</span><small><span lang="ca">en horari laboral</span><span lang="es">en horario laboral</span></small></span></div>
+        <div class="float f2" aria-hidden="true"><span class="ic"><svg><use href="#i-shield"/></svg></span><span><span lang="ca">Garantia 12 mesos</span><span lang="es">Garantía 12 meses</span><small><span lang="ca">4 vegades el mínim legal</span><span lang="es">4 veces el mínimo legal</span></small></span></div>
+        <div class="phone">
+          <div class="screen" role="img" aria-label="Exemple de conversa per WhatsApp amb Plan Repara">
+            <div class="wa-head"><svg aria-hidden="true"><use href="#logo"/></svg><div><b>Plan Repara</b><small><span lang="ca">en línia</span><span lang="es">en línea</span></small></div></div>
+            <div class="wa-body" id="chat" aria-hidden="true">
+              <div class="msg me vid" data-step>
+                <div class="thumb">
+                  <svg class="wm" viewBox="0 0 24 24" style="color:#fff"><use href="#i-washer"/></svg>
+                  <span class="play"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#fff"/></svg></span>
+                  <span class="dur">0:20</span>
+                </div>
+                <time>10:02</time>
+              </div>
+              <div class="msg me" data-step><span lang="ca">No centrifuga i fa molt de soroll 😩</span><span lang="es">No centrifuga y hace mucho ruido 😩</span><time>10:02</time></div>
+              <div class="typing" data-step data-typing><i></i><i></i><i></i></div>
+              <div class="msg them" data-step><span lang="ca">Gràcies pel vídeo! Són els rodaments del tambor. Aquí tens el preu tancat:</span><span lang="es">¡Gracias por el vídeo! Son los rodamientos del tambor. Aquí tienes el precio cerrado:</span><time>10:09</time></div>
+              <div class="msg them quote" data-step>
+                <div class="qh"><span lang="ca">Preu tancat</span><span lang="es">Precio cerrado</span><span>✓</span></div>
+                <div class="qb">
+                  <div class="price">149 €</div>
+                  <ul>
+                    <li><svg><use href="#i-check"/></svg><span lang="ca">Peça, mà d'obra i desplaçament</span><span lang="es">Pieza, mano de obra y desplazamiento</span></li>
+                    <li><svg><use href="#i-check"/></svg><span lang="ca">Pagues quan funcioni</span><span lang="es">Pagas cuando funcione</span></li>
+                    <li><svg><use href="#i-check"/></svg><span lang="ca">Garantia de 12 mesos</span><span lang="es">Garantía de 12 meses</span></li>
+                  </ul>
+                  <span class="acc"><span lang="ca">Acceptar i triar dia</span><span lang="es">Aceptar y elegir día</span></span>
+                </div>
+              </div>
+              <div class="msg me" data-step><span lang="ca">Perfecte! Demà al matí?</span><span lang="es">¡Perfecto! ¿Mañana por la mañana?</span><time>10:11</time></div>
+              <div class="typing" data-step data-typing><i></i><i></i><i></i></div>
+              <div class="msg them" data-step><span lang="ca">Fet! En Jordi, tècnic de Gràcia, hi serà de 10 a 12 h 👍</span><span lang="es">¡Hecho! Jordi, técnico de Gràcia, irá de 10 a 12 h 👍</span><time>10:12</time></div>
+            </div>
+            <div class="wa-input" aria-hidden="true"><span><span lang="ca">Missatge</span><span lang="es">Mensaje</span></span><i><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z" fill="#fff"/></svg></i></div>
           </div>
         </div>
         <p class="sample"><span lang="ca">Exemple de conversa</span><span lang="es">Ejemplo de conversación</span></p>
       </div>
     </div>
-  </div>
-</header>
+  </section>
 
-<main>
-  <section class="band" aria-labelledby="how">
+  <section class="stats" aria-label="Plan Repara en xifres">
     <div class="wrap">
-      <div class="section-head"><h2 id="how"><span lang="ca">Com funciona</span><span lang="es">Cómo funciona</span></h2></div>
-      <ol class="steps">
-        <li><span class="num" aria-hidden="true">1</span><h3><span lang="ca">Grava i envia</span><span lang="es">Graba y envía</span></h3><p><span lang="ca">Un vídeo de 20 segons de l'avaria i una foto de l'etiqueta amb el model.</span><span lang="es">Un vídeo de 20 segundos de la avería y una foto de la etiqueta con el modelo.</span></p></li>
-        <li><span class="num" aria-hidden="true">2</span><h3><span lang="ca">Rep el preu tancat</span><span lang="es">Recibe el precio cerrado</span></h3><p><span lang="ca">Un tècnic revisa el vídeo i et dona el preu total: mà d'obra, peça i desplaçament.</span><span lang="es">Un técnico revisa el vídeo y te da el precio total: mano de obra, pieza y desplazamiento.</span></p></li>
-        <li><span class="num" aria-hidden="true">3</span><h3><span lang="ca">Ho reparem a casa teva</span><span lang="es">Lo reparamos en tu casa</span></h3><p><span lang="ca">Un tècnic de barri hi va normalment en 48 hores. Pagues quan funciona.</span><span lang="es">Un técnico de barrio va normalmente en 48 horas. Pagas cuando funciona.</span></p></li>
+      <div class="stats-grid reveal">
+        <div class="stat"><b data-count="0">0 €</b><span lang="ca">costa el diagnòstic per vídeo</span><span lang="es">cuesta el diagnóstico por vídeo</span></div>
+        <div class="stat"><b><span data-count="12">12</span> <em lang="ca">mesos</em><em lang="es">meses</em></b><span lang="ca">de garantia en cada reparació</span><span lang="es">de garantía en cada reparación</span></div>
+        <div class="stat"><b><span data-count="48">48</span> h</b><span lang="ca">normalment fins a la visita</span><span lang="es">normalmente hasta la visita</span></div>
+        <div class="stat"><b><span data-count="10">10</span></b><span lang="ca">districtes de Barcelona</span><span lang="es">distritos de Barcelona</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="com-funciona" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow"><span lang="ca">Com funciona</span><span lang="es">Cómo funciona</span></span>
+        <h2 id="h-how"><span lang="ca">De l'avaria a l'aparell funcionant, en 4 passos</span><span lang="es">De la avería al aparato funcionando, en 4 pasos</span></h2>
+      </div>
+      <ol class="steps" id="steps">
+        <li class="reveal"><span class="step-ic"><svg aria-hidden="true"><use href="#i-video"/></svg><b>1</b></span><h3><span lang="ca">Grava i envia</span><span lang="es">Graba y envía</span></h3><p><span lang="ca">Un vídeo de 20 segons de l'avaria i una foto de l'etiqueta amb el model.</span><span lang="es">Un vídeo de 20 segundos de la avería y una foto de la etiqueta con el modelo.</span></p></li>
+        <li class="reveal d1"><span class="step-ic"><svg aria-hidden="true"><use href="#i-tag"/></svg><b>2</b></span><h3><span lang="ca">Rep el preu tancat</span><span lang="es">Recibe el precio cerrado</span></h3><p><span lang="ca">Un tècnic revisa el vídeo i et dona el preu total: peça, mà d'obra i desplaçament.</span><span lang="es">Un técnico revisa el vídeo y te da el precio total: pieza, mano de obra y desplazamiento.</span></p></li>
+        <li class="reveal d2"><span class="step-ic"><svg aria-hidden="true"><use href="#i-home"/></svg><b>3</b></span><h3><span lang="ca">Ho reparem a casa teva</span><span lang="es">Lo reparamos en tu casa</span></h3><p><span lang="ca">Un tècnic del teu barri hi va normalment en 48 hores, el dia que triïs.</span><span lang="es">Un técnico de tu barrio va normalmente en 48 horas, el día que elijas.</span></p></li>
+        <li class="reveal d3"><span class="step-ic"><svg aria-hidden="true"><use href="#i-shield"/></svg><b>4</b></span><h3><span lang="ca">Pagues quan funciona</span><span lang="es">Pagas cuando funciona</span></h3><p><span lang="ca">I des d'aquell moment tens 12 mesos de garantia.</span><span lang="es">Y desde ese momento tienes 12 meses de garantía.</span></p></li>
       </ol>
     </div>
   </section>
 
-  <section class="band soft" aria-labelledby="promise">
+  <section class="section calc-sec" id="calculadora" aria-labelledby="h-calc">
     <div class="wrap">
-      <div class="section-head"><h2 id="promise"><span lang="ca">El que et garantim</span><span lang="es">Lo que te garantizamos</span></h2></div>
+      <div class="section-head center reveal">
+        <span class="eyebrow"><span lang="ca">Calculadora</span><span lang="es">Calculadora</span></span>
+        <h2 id="h-calc"><span lang="ca">L'arreglo o el llenço?</span><span lang="es">¿Lo arreglo o lo tiro?</span></h2>
+        <p><span lang="ca">Tria l'aparell, l'avaria i l'edat. Et diem quant pot costar la reparació i si val la pena.</span><span lang="es">Elige el aparato, la avería y la edad. Te decimos cuánto puede costar la reparación y si vale la pena.</span></p>
+      </div>
+
+      <div class="calc reveal">
+        <div class="calc-in">
+          <div class="q">
+            <p class="q-label" id="q1"><i>1</i><span lang="ca">Quin aparell és?</span><span lang="es">¿Qué aparato es?</span></p>
+            <div class="apps" role="radiogroup" aria-labelledby="q1" id="apps"></div>
+          </div>
+          <div class="q">
+            <p class="q-label" id="q2"><i>2</i><span lang="ca">Què li passa?</span><span lang="es">¿Qué le pasa?</span></p>
+            <div class="faults" role="radiogroup" aria-labelledby="q2" id="faults"></div>
+          </div>
+          <div class="q age">
+            <div class="age-row">
+              <label class="q-label" for="age"><i>3</i><span lang="ca">Quants anys té?</span><span lang="es">¿Cuántos años tiene?</span></label>
+              <output id="age-out" for="age"></output>
+            </div>
+            <input type="range" id="age" min="0" max="15" step="1" value="5">
+            <small><span>0</span><span id="age-max">15</span></small>
+          </div>
+        </div>
+
+        <div class="calc-out" aria-live="polite">
+          <div class="gauge" aria-hidden="true">
+            <svg viewBox="0 0 300 170">
+              <path d="M30 150 A120 120 0 0 1 98 42" fill="none" stroke="#3DD47A" stroke-width="18" stroke-linecap="round"/>
+              <path d="M112 36 A120 120 0 0 1 200 40" fill="none" stroke="#FFC93C" stroke-width="18" stroke-linecap="round"/>
+              <path d="M214 47 A120 120 0 0 1 270 150" fill="none" stroke="#FF7A66" stroke-width="18" stroke-linecap="round"/>
+              <g class="needle" id="needle"><path d="M150 150 L150 52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="150" r="13" fill="#fff"/><circle cx="150" cy="150" r="5" fill="#02203C"/></g>
+            </svg>
+          </div>
+          <div class="verdict" id="verdict"><h3></h3><p></p></div>
+          <div class="nums">
+            <div><b id="o-rep">—</b><span lang="ca">reparació orientativa</span><span lang="es">reparación orientativa</span></div>
+            <div><b id="o-new">—</b><span lang="ca">un de nou, aprox.</span><span lang="es">uno nuevo, aprox.</span></div>
+            <div><b id="o-save">—</b><span lang="ca">t'estalvies reparant</span><span lang="es">te ahorras reparando</span></div>
+            <div><b id="o-kg">—</b><span lang="ca">de residus evitats</span><span lang="es">de residuos evitados</span></div>
+          </div>
+          <a class="btn btn-green" href="#" data-wa="calc" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Vull el preu tancat</span><span lang="es">Quiero el precio cerrado</span></a>
+          <p class="disclaimer"><span lang="ca">Preus orientatius a Barcelona, amb IVA i desplaçament. El preu tancat te'l donem en veure el vídeo.</span><span lang="es">Precios orientativos en Barcelona, con IVA y desplazamiento. El precio cerrado te lo damos al ver el vídeo.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="garanties" aria-labelledby="h-prom">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow"><span lang="ca">El que et garantim</span><span lang="es">Lo que te garantizamos</span></span>
+        <h2 id="h-prom"><span lang="ca">Sense sorpreses a la factura</span><span lang="es">Sin sorpresas en la factura</span></h2>
+      </div>
       <div class="promise">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l8-8h9v9l-8 8z"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><h3><span lang="ca">Preu tancat abans de la visita</span><span lang="es">Precio cerrado antes de la visita</span></h3><p><span lang="ca">Si en obrir l'aparell l'avaria és una altra, t'ho preguntem. Si no ho acceptes, no pagues res.</span><span lang="es">Si al abrir el aparato la avería es otra, te preguntamos. Si no aceptas, no pagas nada.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.5-3 8-7 9.5-4-1.5-7-5-7-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg><h3><span lang="ca">12 mesos de garantia</span><span lang="es">12 meses de garantía</span></h3><p><span lang="ca">Quatre vegades el mínim legal. Si torna la mateixa avaria, la reparem sense cost.</span><span lang="es">Cuatro veces el mínimo legal. Si vuelve la misma avería, la reparamos sin coste.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16v.01"/></svg><h3><span lang="ca">Si no compensa, t'ho diem</span><span lang="es">Si no compensa, te lo decimos</span></h3><p><span lang="ca">Si reparar costa més de la meitat d'un de nou, et recomanem no fer-ho. El diagnòstic no et costa res.</span><span lang="es">Si reparar cuesta más de la mitad de uno nuevo, te recomendamos no hacerlo. El diagnóstico no te cuesta nada.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><h3><span lang="ca">Tècnics de barri verificats</span><span lang="es">Técnicos de barrio verificados</span></h3><p><span lang="ca">Autònoms i tallers de Barcelona amb assegurança de responsabilitat civil. T'atenen en català o en castellà.</span><span lang="es">Autónomos y talleres de Barcelona con seguro de responsabilidad civil. Te atienden en catalán o en castellano.</span></p></div>
+        <div class="card reveal"><span class="ic"><svg aria-hidden="true"><use href="#i-tag"/></svg></span><h3><span lang="ca">Preu tancat abans de la visita</span><span lang="es">Precio cerrado antes de la visita</span></h3><p><span lang="ca">Si en obrir l'aparell l'avaria és una altra, t'ho preguntem. Si no ho acceptes, no pagues res.</span><span lang="es">Si al abrir el aparato la avería es otra, te preguntamos. Si no aceptas, no pagas nada.</span></p></div>
+        <div class="card reveal d1"><span class="ic"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><h3><span lang="ca">12 mesos de garantia</span><span lang="es">12 meses de garantía</span></h3><p><span lang="ca">Quatre vegades el mínim legal. Si torna la mateixa avaria, la reparem sense cost.</span><span lang="es">Cuatro veces el mínimo legal. Si vuelve la misma avería, la reparamos sin coste.</span></p></div>
+        <div class="card reveal d2"><span class="ic"><svg aria-hidden="true"><use href="#i-info"/></svg></span><h3><span lang="ca">Si no compensa, t'ho diem</span><span lang="es">Si no compensa, te lo decimos</span></h3><p><span lang="ca">Si reparar costa més de la meitat d'un de nou, et recomanem no fer-ho. El diagnòstic no et costa res.</span><span lang="es">Si reparar cuesta más de la mitad de uno nuevo, te recomendamos no hacerlo. El diagnóstico no te cuesta nada.</span></p></div>
+        <div class="card reveal d3"><span class="ic"><svg aria-hidden="true"><use href="#i-pin"/></svg></span><h3><span lang="ca">Tècnics de barri verificats</span><span lang="es">Técnicos de barrio verificados</span></h3><p><span lang="ca">Autònoms i tallers de Barcelona amb assegurança de responsabilitat civil. T'atenen en català o en castellà.</span><span lang="es">Autónomos y talleres de Barcelona con seguro de responsabilidad civil. Te atienden en catalán o en castellano.</span></p></div>
       </div>
     </div>
   </section>
 
-  <section class="band" aria-labelledby="fix">
+  <section class="section calc-sec" aria-labelledby="h-cmp">
     <div class="wrap">
-      <div class="section-head"><h2 id="fix"><span lang="ca">Què reparem</span><span lang="es">Qué reparamos</span></h2></div>
-      <div class="fix">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15"/><circle cx="12" cy="14.5" r="4"/></svg><h3><span lang="ca">Rentadores</span><span lang="es">Lavadoras</span></h3><p><span lang="ca">No centrifuga, no desguassa, fa soroll, no escalfa.</span><span lang="es">No centrifuga, no desagua, hace ruido, no calienta.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8.5 11v7M12 11v7M15.5 11v7"/></svg><h3><span lang="ca">Rentaplats</span><span lang="es">Lavavajillas</span></h3><p><span lang="ca">Queda aigua al fons, no escalfa, perd aigua.</span><span lang="es">Queda agua en el fondo, no calienta, pierde agua.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 9.5h12M9 4.5v2.5M9 12v4"/></svg><h3><span lang="ca">Frigorífics</span><span lang="es">Frigoríficos</span></h3><p><span lang="ca">No refreda, fa gel, el ventilador fa soroll.</span><span lang="es">No enfría, hace hielo, el ventilador hace ruido.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="6" y="9" width="12" height="8" rx="1"/></svg><h3><span lang="ca">Forns</span><span lang="es">Hornos</span></h3><p><span lang="ca">No escalfa, el ventilador no gira.</span><span lang="es">No calienta, el ventilador no gira.</span></p></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg><h3><span lang="ca">Mòbils</span><span lang="es">Móviles</span></h3><p><span lang="ca">Pantalla trencada, bateria, connector de càrrega.</span><span lang="es">Pantalla rota, batería, conector de carga.</span></p></div>
+      <div class="section-head center reveal">
+        <span class="eyebrow"><span lang="ca">Compara</span><span lang="es">Compara</span></span>
+        <h2 id="h-cmp"><span lang="ca">Tres maneres de resoldre-ho</span><span lang="es">Tres maneras de resolverlo</span></h2>
+      </div>
+      <div class="compare">
+        <div class="opt reveal">
+          <h3><span lang="ca">Comprar-ne un de nou</span><span lang="es">Comprar uno nuevo</span></h3>
+          <ul>
+            <li><span class="mk ko"><svg><use href="#i-x"/></svg></span><span><small><span lang="ca">Cost</span><span lang="es">Coste</span></small><span lang="ca">El més car, i sovint cal instal·lar-lo</span><span lang="es">Lo más caro, y a menudo hay que instalarlo</span></span></li>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Preu</span><span lang="es">Precio</span></small><span lang="ca">El saps a la botiga</span><span lang="es">Lo sabes en la tienda</span></span></li>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Garantia</span><span lang="es">Garantía</span></small><span lang="ca">3 anys d'aparell nou</span><span lang="es">3 años de aparato nuevo</span></span></li>
+            <li><span class="mk ko"><svg><use href="#i-x"/></svg></span><span><small><span lang="ca">Residus</span><span lang="es">Residuos</span></small><span lang="ca">Un aparell a la brossa</span><span lang="es">Un aparato a la basura</span></span></li>
+          </ul>
+        </div>
+        <div class="opt reveal d1">
+          <h3><span lang="ca">Trucar a un tècnic pel teu compte</span><span lang="es">Llamar a un técnico por tu cuenta</span></h3>
+          <ul>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Cost</span><span lang="es">Coste</span></small><span lang="ca">Semblant al nostre</span><span lang="es">Parecido al nuestro</span></span></li>
+            <li><span class="mk ko"><svg><use href="#i-x"/></svg></span><span><small><span lang="ca">Preu</span><span lang="es">Precio</span></small><span lang="ca">El saps quan ja és a casa</span><span lang="es">Lo sabes cuando ya está en casa</span></span></li>
+            <li><span class="mk ko"><svg><use href="#i-x"/></svg></span><span><small><span lang="ca">Garantia</span><span lang="es">Garantía</span></small><span lang="ca">3 mesos, el mínim legal</span><span lang="es">3 meses, el mínimo legal</span></span></li>
+            <li><span class="mk ko"><svg><use href="#i-x"/></svg></span><span><small><span lang="ca">Si no funciona</span><span lang="es">Si no funciona</span></small><span lang="ca">Has de reclamar tu</span><span lang="es">Tienes que reclamar tú</span></span></li>
+          </ul>
+        </div>
+        <div class="opt best reveal d2">
+          <span class="tag"><span lang="ca">El més fàcil</span><span lang="es">Lo más fácil</span></span>
+          <h3>Plan Repara</h3>
+          <ul>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Cost</span><span lang="es">Coste</span></small><span lang="ca">Normalment, molt menys que un de nou</span><span lang="es">Normalmente, mucho menos que uno nuevo</span></span></li>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Preu</span><span lang="es">Precio</span></small><span lang="ca">Tancat, abans de la visita</span><span lang="es">Cerrado, antes de la visita</span></span></li>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Garantia</span><span lang="es">Garantía</span></small><span lang="ca">12 mesos en la reparació</span><span lang="es">12 meses en la reparación</span></span></li>
+            <li><span class="mk ok"><svg><use href="#i-check"/></svg></span><span><small><span lang="ca">Si no funciona</span><span lang="es">Si no funciona</span></small><span lang="ca">No pagues</span><span lang="es">No pagas</span></span></li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="band soft" aria-labelledby="zone">
+  <section class="section" aria-labelledby="h-fix">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow"><span lang="ca">Què reparem</span><span lang="es">Qué reparamos</span></span>
+        <h2 id="h-fix"><span lang="ca">Electrodomèstics i mòbils</span><span lang="es">Electrodomésticos y móviles</span></h2>
+      </div>
+      <div class="fix">
+        <a href="#calculadora" data-calc="rentadora" class="reveal"><svg aria-hidden="true"><use href="#i-washer"/></svg><h3><span lang="ca">Rentadores</span><span lang="es">Lavadoras</span></h3><p><span lang="ca">No centrifuga, no desguassa, fa soroll, no escalfa.</span><span lang="es">No centrifuga, no desagua, hace ruido, no calienta.</span></p><span class="go"><span lang="ca">Calcula el preu</span><span lang="es">Calcula el precio</span> →</span></a>
+        <a href="#calculadora" data-calc="rentaplats" class="reveal d1"><svg aria-hidden="true"><use href="#i-dish"/></svg><h3><span lang="ca">Rentaplats</span><span lang="es">Lavavajillas</span></h3><p><span lang="ca">Queda aigua al fons, no escalfa, perd aigua.</span><span lang="es">Queda agua en el fondo, no calienta, pierde agua.</span></p><span class="go"><span lang="ca">Calcula el preu</span><span lang="es">Calcula el precio</span> →</span></a>
+        <a href="#calculadora" data-calc="frigorific" class="reveal d2"><svg aria-hidden="true"><use href="#i-fridge"/></svg><h3><span lang="ca">Frigorífics</span><span lang="es">Frigoríficos</span></h3><p><span lang="ca">No refreda, fa gel, el ventilador fa soroll.</span><span lang="es">No enfría, hace hielo, el ventilador hace ruido.</span></p><span class="go"><span lang="ca">Calcula el preu</span><span lang="es">Calcula el precio</span> →</span></a>
+        <a href="#calculadora" data-calc="forn" class="reveal d3"><svg aria-hidden="true"><use href="#i-oven"/></svg><h3><span lang="ca">Forns</span><span lang="es">Hornos</span></h3><p><span lang="ca">No escalfa, el ventilador no gira.</span><span lang="es">No calienta, el ventilador no gira.</span></p><span class="go"><span lang="ca">Calcula el preu</span><span lang="es">Calcula el precio</span> →</span></a>
+        <a href="#calculadora" data-calc="mobil" class="reveal d4"><svg aria-hidden="true"><use href="#i-phone"/></svg><h3><span lang="ca">Mòbils</span><span lang="es">Móviles</span></h3><p><span lang="ca">Pantalla trencada, bateria, connector de càrrega.</span><span lang="es">Pantalla rota, batería, conector de carga.</span></p><span class="go"><span lang="ca">Calcula el preu</span><span lang="es">Calcula el precio</span> →</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section calc-sec" aria-labelledby="h-zone">
     <div class="wrap zone">
-      <div class="section-head"><h2 id="zone"><span lang="ca">On som</span><span lang="es">Dónde estamos</span></h2><p><span lang="ca">De moment, als deu districtes de Barcelona. Aviat, a L'Hospitalet, Badalona i la resta de l'àrea metropolitana.</span><span lang="es">Por ahora, en los diez distritos de Barcelona. Pronto, en L'Hospitalet, Badalona y el resto del área metropolitana.</span></p></div>
-      <ul class="districts">
+      <div class="section-head reveal" style="margin-bottom:0">
+        <span class="eyebrow"><span lang="ca">On som</span><span lang="es">Dónde estamos</span></span>
+        <h2 id="h-zone"><span lang="ca">A tot Barcelona</span><span lang="es">En toda Barcelona</span></h2>
+        <p><span lang="ca">De moment, als deu districtes de la ciutat. Aviat, a la resta de l'àrea metropolitana.</span><span lang="es">Por ahora, en los diez distritos de la ciudad. Pronto, en el resto del área metropolitana.</span></p>
+      </div>
+      <ul class="districts reveal d1">
         <li>Ciutat Vella</li><li>Eixample</li><li>Sants-Montjuïc</li><li>Les Corts</li><li>Sarrià-Sant Gervasi</li><li>Gràcia</li><li>Horta-Guinardó</li><li>Nou Barris</li><li>Sant Andreu</li><li>Sant Martí</li>
+        <li class="soon">L'Hospitalet · <span lang="ca">aviat</span><span lang="es">pronto</span></li><li class="soon">Badalona · <span lang="ca">aviat</span><span lang="es">pronto</span></li>
       </ul>
     </div>
   </section>
 
-  <section class="band" aria-labelledby="faq">
-    <div class="wrap">
-      <div class="section-head"><h2 id="faq"><span lang="ca">Preguntes freqüents</span><span lang="es">Preguntas frecuentes</span></h2></div>
-      <div class="faq">
-        <details><summary><span lang="ca">Quant costa el diagnòstic?</span><span lang="es">¿Cuánto cuesta el diagnóstico?</span></summary><p><span lang="ca">Res. Ens envies el vídeo i et donem el preu sense compromís.</span><span lang="es">Nada. Nos mandas el vídeo y te damos el precio sin compromiso.</span></p></details>
-        <details><summary><span lang="ca">Quan em responeu?</span><span lang="es">¿Cuándo me respondéis?</span></summary><p><span lang="ca">El mateix dia si escrius en horari laboral. Si no, l'endemà a primera hora.</span><span lang="es">El mismo día si escribes en horario laboral. Si no, al día siguiente a primera hora.</span></p></details>
-        <details><summary><span lang="ca">Com i quan pago?</span><span lang="es">¿Cómo y cuándo pago?</span></summary><p><span lang="ca">Quan el tècnic acaba i comproves que l'aparell funciona.</span><span lang="es">Cuando el técnico termina y compruebas que el aparato funciona.</span></p></details>
-        <details><summary><span lang="ca">Què cobreix la garantia?</span><span lang="es">¿Qué cubre la garantía?</span></summary><p><span lang="ca">La mateixa avaria i les peces canviades durant 12 mesos.</span><span lang="es">La misma avería y las piezas cambiadas durante 12 meses.</span></p></details>
-        <details><summary><span lang="ca">Què feu amb el meu vídeo?</span><span lang="es">¿Qué hacéis con mi vídeo?</span></summary><p><span lang="ca">Només el veuen el nostre equip i el tècnic que t'atén. L'esborrem als 90 dies.</span><span lang="es">Solo lo ven nuestro equipo y el técnico que te atiende. Lo borramos a los 90 días.</span></p></details>
-        <details><summary><span lang="ca">En quin idioma m'atendreu?</span><span lang="es">¿En qué idioma me atenderéis?</span></summary><p><span lang="ca">En català o en castellà, com prefereixis.</span><span lang="es">En catalán o en castellano, como prefieras.</span></p></details>
+  <section class="section tech" id="tecnics" aria-labelledby="h-tech">
+    <div class="wrap tech-grid">
+      <div class="tech-copy reveal">
+        <span class="eyebrow"><span lang="ca">Per a tècnics</span><span lang="es">Para técnicos</span></span>
+        <h2 id="h-tech"><span lang="ca">Ets tècnic de reparacions a Barcelona?</span><span lang="es">¿Eres técnico de reparaciones en Barcelona?</span></h2>
+        <p><span lang="ca">Rep feines ja acceptades i pagades a prop de casa teva. Tu només repares.</span><span lang="es">Recibe trabajos ya aceptados y pagados cerca de tu casa. Tú solo reparas.</span></p>
+        <a class="btn btn-green" href="#" data-wa="tech" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Vull treballar amb vosaltres</span><span lang="es">Quiero trabajar con vosotros</span></a>
+      </div>
+      <div class="perks">
+        <div class="perk reveal"><span class="ic"><svg aria-hidden="true" style="color:#fff"><use href="#i-euro"/></svg></span><h3><span lang="ca">Cobres en 48 hores</span><span lang="es">Cobras en 48 horas</span></h3><p><span lang="ca">Feines tancades i cobrades. Sense perseguir ningú per cobrar.</span><span lang="es">Trabajos cerrados y cobrados. Sin perseguir a nadie para cobrar.</span></p></div>
+        <div class="perk reveal d1"><span class="ic"><svg aria-hidden="true" style="color:#fff"><use href="#i-check"/></svg></span><h3><span lang="ca">Sense quota ni pagar per contactes</span><span lang="es">Sin cuota ni pagar por contactos</span></h3><p><span lang="ca">Només pagues quan treballes. Res de comprar pressupostos que no surten.</span><span lang="es">Solo pagas cuando trabajas. Nada de comprar presupuestos que no salen.</span></p></div>
+        <div class="perk reveal d2"><span class="ic"><svg aria-hidden="true" style="color:#fff"><use href="#i-hand"/></svg></span><h3><span lang="ca">Tu tries quines feines acceptes</span><span lang="es">Tú eliges qué trabajos aceptas</span></h3><p><span lang="ca">I els teus horaris. Pots seguir treballant pel teu compte.</span><span lang="es">Y tus horarios. Puedes seguir trabajando por tu cuenta.</span></p></div>
       </div>
     </div>
   </section>
 
-  <section class="band tech" aria-labelledby="tech">
+  <section class="section" id="preguntes" aria-labelledby="h-faq">
     <div class="wrap">
-      <div>
-        <h2 id="tech"><span lang="ca">Ets tècnic de reparacions a Barcelona?</span><span lang="es">¿Eres técnico de reparaciones en Barcelona?</span></h2>
-        <p><span lang="ca">Feines tancades i cobrades en 48 hores, sense quota i sense pagar per contactes. Tu tries quines acceptes.</span><span lang="es">Trabajos cerrados y cobrados en 48 horas, sin cuota y sin pagar por contactos. Tú eliges cuáles aceptas.</span></p>
+      <div class="section-head center reveal">
+        <span class="eyebrow"><span lang="ca">Preguntes freqüents</span><span lang="es">Preguntas frecuentes</span></span>
+        <h2 id="h-faq"><span lang="ca">Tot el que vols saber</span><span lang="es">Todo lo que quieres saber</span></h2>
       </div>
-      <div class="tech-ctl">
-        <a class="cta" href="#" data-wa="tech" data-note="note-tech" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span lang="ca">Escriu-nos</span><span lang="es">Escríbenos</span></a>
-        <p class="note" id="note-tech" hidden><span lang="ca">Encara falta posar el número de WhatsApp en aquesta pàgina.</span><span lang="es">Aún falta poner el número de WhatsApp en esta página.</span></p>
+      <div class="faq reveal">
+        <details><summary><span><span lang="ca">Quant costa el diagnòstic?</span><span lang="es">¿Cuánto cuesta el diagnóstico?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">Res. Ens envies el vídeo i et donem el preu sense compromís.</span><span lang="es">Nada. Nos mandas el vídeo y te damos el precio sin compromiso.</span></p></details>
+        <details><summary><span><span lang="ca">Quan em responeu?</span><span lang="es">¿Cuándo me respondéis?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">El mateix dia si escrius en horari laboral. Si no, l'endemà a primera hora.</span><span lang="es">El mismo día si escribes en horario laboral. Si no, al día siguiente a primera hora.</span></p></details>
+        <details><summary><span><span lang="ca">Com i quan pago?</span><span lang="es">¿Cómo y cuándo pago?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">Quan el tècnic acaba i comproves que l'aparell funciona.</span><span lang="es">Cuando el técnico termina y compruebas que el aparato funciona.</span></p></details>
+        <details><summary><span><span lang="ca">I si en obrir-lo l'avaria és una altra?</span><span lang="es">¿Y si al abrirlo la avería es otra?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">El tècnic t'ensenya què passa i et diem el nou preu abans de fer res. Si no l'acceptes, no pagues res.</span><span lang="es">El técnico te enseña qué pasa y te decimos el nuevo precio antes de hacer nada. Si no lo aceptas, no pagas nada.</span></p></details>
+        <details><summary><span><span lang="ca">Què cobreix la garantia?</span><span lang="es">¿Qué cubre la garantía?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">La mateixa avaria i les peces canviades durant 12 mesos.</span><span lang="es">La misma avería y las piezas cambiadas durante 12 meses.</span></p></details>
+        <details><summary><span><span lang="ca">Què feu amb el meu vídeo?</span><span lang="es">¿Qué hacéis con mi vídeo?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">Només el veuen el nostre equip i el tècnic que t'atén. L'esborrem als 90 dies.</span><span lang="es">Solo lo ven nuestro equipo y el técnico que te atiende. Lo borramos a los 90 días.</span></p></details>
+        <details><summary><span><span lang="ca">En quin idioma m'atendreu?</span><span lang="es">¿En qué idioma me atenderéis?</span></span><i aria-hidden="true"></i></summary><p><span lang="ca">En català o en castellà, com prefereixis.</span><span lang="es">En catalán o en castellano, como prefieras.</span></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="final-box reveal">
+        <div>
+          <h2><span lang="ca">Tens alguna cosa espatllada?</span><span lang="es">¿Tienes algo roto?</span></h2>
+          <p><span lang="ca">Envia'ns el vídeo i avui mateix tens el preu tancat. Sense compromís.</span><span lang="es">Mándanos el vídeo y hoy mismo tienes el precio cerrado. Sin compromiso.</span></p>
+        </div>
+        <a class="btn btn-white" href="#" data-wa="client" rel="noopener"><svg aria-hidden="true" style="color:var(--green)"><use href="#i-wa"/></svg><span lang="ca">Envia el vídeo</span><span lang="es">Envía el vídeo</span></a>
       </div>
     </div>
   </section>
@@ -261,15 +692,23 @@ footer .wrap{display:grid;gap:8px}
 
 <footer>
   <div class="wrap">
-    <p><b>Plan Repara</b> · Barcelona · <span lang="ca">Servei en fase de proves</span><span lang="es">Servicio en fase de pruebas</span></p>
+    <a class="brand" href="#top" aria-label="Plan Repara"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r" style="color:#3DD47A">Repara</span></span></a>
+    <p><span lang="ca">Reparacions a domicili a Barcelona · Servei en fase de proves</span><span lang="es">Reparaciones a domicilio en Barcelona · Servicio en fase de pruebas</span></p>
     <p><span lang="ca">Només fem servir el teu número i els teus vídeos per donar-te el preu i organitzar la reparació. Esborrem els vídeos als 90 dies.</span><span lang="es">Solo usamos tu número y tus vídeos para darte el precio y organizar la reparación. Borramos los vídeos a los 90 días.</span></p>
-    <p><span lang="ca">Responsable de les dades: puremagic (NIF 46489124Y), Barcelona. Contacte: <a href="mailto:planrepara@gmail.com">planrepara@gmail.com</a>.</span><span lang="es">Responsable de los datos: puremagic (NIF 46489124Y), Barcelona. Contacto: <a href="mailto:planrepara@gmail.com">planrepara@gmail.com</a>.</span></p>
+    <div class="foot-row">
+      <p><span lang="ca">Responsable de les dades: puremagic (NIF 46489124Y), Barcelona. Contacte: <a href="mailto:planrepara@gmail.com">planrepara@gmail.com</a>.</span><span lang="es">Responsable de los datos: puremagic (NIF 46489124Y), Barcelona. Contacto: <a href="mailto:planrepara@gmail.com">planrepara@gmail.com</a>.</span></p>
+      <p>© 2026 Plan Repara</p>
+    </div>
   </div>
 </footer>
 
+<div class="mbar" id="mbar"><a class="btn btn-green" href="#" data-wa="client" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Envia el vídeo per WhatsApp</span><span lang="es">Envía el vídeo por WhatsApp</span></a></div>
+
 <script>
 {
-  // Número de WhatsApp Business amb el prefix 34 i sense espais ni +, per exemple 34612345678.
+  document.documentElement.classList.add('js');
+
+  // Número de WhatsApp Business amb el prefix 34 i sense espais ni +.
   const WHATSAPP = '34747748812';
 
   const APPS = {
@@ -280,59 +719,225 @@ footer .wrap{display:grid;gap:8px}
     mobil: {ca: 'el mòbil espatllat', es: 'el móvil estropeado'},
     altre: {ca: 'un altre aparell espatllat', es: 'otro aparato estropeado'}
   };
+
+  // Preus orientatius (IVA i desplaçament inclosos), preu d'un de nou, vida útil (anys) i pes (kg).
+  const CALC = {
+    rentadora: {icon: 'washer', name: {ca: 'Rentadora', es: 'Lavadora'}, art: {ca: 'la rentadora', es: 'la lavadora'}, nou: 400, vida: 11, kg: 70, max: 15, faults: [
+      {ca: 'No desguassa', es: 'No desagua', min: 70, max: 110},
+      {ca: 'No centrifuga i fa soroll', es: 'No centrifuga y hace ruido', min: 140, max: 220},
+      {ca: 'El tambor no gira', es: 'El tambor no gira', min: 80, max: 130},
+      {ca: "No escalfa l'aigua", es: 'No calienta el agua', min: 90, max: 130},
+      {ca: 'La porta no obre o no tanca', es: 'La puerta no abre o no cierra', min: 70, max: 110}]},
+    rentaplats: {icon: 'dish', name: {ca: 'Rentaplats', es: 'Lavavajillas'}, art: {ca: 'el rentaplats', es: 'el lavavajillas'}, nou: 450, vida: 10, kg: 45, max: 15, faults: [
+      {ca: 'Queda aigua al fons', es: 'Queda agua en el fondo', min: 75, max: 115},
+      {ca: 'No escalfa o no asseca', es: 'No calienta o no seca', min: 100, max: 160},
+      {ca: 'Perd aigua', es: 'Pierde agua', min: 60, max: 100},
+      {ca: 'No renta bé', es: 'No lava bien', min: 120, max: 180}]},
+    frigorific: {icon: 'fridge', name: {ca: 'Frigorífic', es: 'Frigorífico'}, art: {ca: 'el frigorífic', es: 'el frigorífico'}, nou: 650, vida: 14, kg: 60, max: 20, faults: [
+      {ca: 'No refreda', es: 'No enfría', min: 80, max: 140},
+      {ca: 'Fa gel al darrere', es: 'Hace hielo detrás', min: 90, max: 140},
+      {ca: 'El ventilador fa soroll', es: 'El ventilador hace ruido', min: 80, max: 120},
+      {ca: 'La porta no tanca bé', es: 'La puerta no cierra bien', min: 70, max: 120}]},
+    forn: {icon: 'oven', name: {ca: 'Forn', es: 'Horno'}, art: {ca: 'el forn', es: 'el horno'}, nou: 350, vida: 15, kg: 35, max: 20, faults: [
+      {ca: 'No escalfa per sota', es: 'No calienta por abajo', min: 80, max: 120},
+      {ca: 'No escalfa gens', es: 'No calienta nada', min: 70, max: 120},
+      {ca: 'El ventilador no gira', es: 'El ventilador no gira', min: 90, max: 140}]},
+    mobil: {icon: 'phone', name: {ca: 'Mòbil', es: 'Móvil'}, art: {ca: 'el mòbil', es: 'el móvil'}, nou: 350, vida: 5, kg: 0.2, max: 8, faults: [
+      {ca: 'Pantalla trencada', es: 'Pantalla rota', min: 80, max: 250},
+      {ca: 'La bateria dura poc', es: 'La batería dura poco', min: 50, max: 100},
+      {ca: 'No carrega', es: 'No carga', min: 50, max: 90},
+      {ca: 'Càmera o altaveu', es: 'Cámara o altavoz', min: 50, max: 120}]}
+  };
+
+  const VERDICT = {
+    yes: {cls: 'v-yes', ca: ['Val la pena reparar-lo', "La reparació costa molt menys que un de nou i a l'aparell encara li queda vida."], es: ['Vale la pena repararlo', 'La reparación cuesta mucho menos que uno nuevo y al aparato aún le queda vida.']},
+    maybe: {cls: 'v-maybe', ca: ["Depèn de l'avaria exacta", "Envia'ns el vídeo: si no compensa, t'ho direm i no et costarà res."], es: ['Depende de la avería exacta', 'Mándanos el vídeo: si no compensa, te lo diremos y no te costará nada.']},
+    no: {cls: 'v-no', ca: ['Probablement no compensa', "Per l'edat o pel preu, potser surt més a compte un de nou. T'ho confirmem gratis amb el vídeo."], es: ['Probablemente no compensa', 'Por la edad o el precio, quizá salga más a cuenta uno nuevo. Te lo confirmamos gratis con el vídeo.']}
+  };
+
   const root = document.documentElement;
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
   let lang = 'ca';
   let app = null;
+  const calc = {app: 'rentadora', fault: 1, age: 5};
 
+  const eur = n => new Intl.NumberFormat(lang === 'ca' ? 'ca-ES' : 'es-ES', {maximumFractionDigits: 0}).format(n) + ' €';
+
+  /* ---------- WhatsApp ---------- */
   const clientMsg = () => {
     const what = app ? APPS[app][lang] : (lang === 'ca' ? 'un aparell espatllat' : 'un aparato estropeado');
     return lang === 'ca'
       ? `Hola! Tinc ${what} a Barcelona. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
       : `¡Hola! Tengo ${what} en Barcelona. Os envío un vídeo de la avería y una foto de la etiqueta.`;
   };
+  const calcMsg = () => {
+    const d = CALC[calc.app], f = d.faults[calc.fault];
+    const yrs = calc.age === 0 ? (lang === 'ca' ? "menys d'1 any" : 'menos de 1 año') : `${calc.age} ${lang === 'ca' ? (calc.age === 1 ? 'any' : 'anys') : (calc.age === 1 ? 'año' : 'años')}`;
+    return lang === 'ca'
+      ? `Hola! Tinc un problema amb ${d.art.ca}: ${f.ca.toLowerCase()}. Té uns ${yrs}. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
+      : `¡Hola! Tengo un problema con ${d.art.es}: ${f.es.toLowerCase()}. Tiene unos ${yrs}. Os envío un vídeo de la avería y una foto de la etiqueta.`;
+  };
   const techMsg = () => lang === 'ca'
     ? "Hola! Sóc tècnic de reparacions a Barcelona i m'interessa treballar amb Plan Repara."
     : '¡Hola! Soy técnico de reparaciones en Barcelona y me interesa trabajar con Plan Repara.';
-
-  const refresh = () => {
-    document.querySelectorAll('[data-wa]').forEach(a => {
-      const text = a.dataset.wa === 'tech' ? techMsg() : clientMsg();
-      a.href = WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}` : '#';
+  const refreshLinks = () => {
+    $$('[data-wa]').forEach(a => {
+      const k = a.dataset.wa;
+      const text = k === 'tech' ? techMsg() : k === 'calc' ? calcMsg() : clientMsg();
+      a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+      a.target = '_blank';
     });
   };
+
+  /* ---------- Calculadora ---------- */
+  const appsBox = $('#apps'), faultsBox = $('#faults'), ageIn = $('#age');
+  const renderApps = () => {
+    appsBox.innerHTML = Object.entries(CALC).map(([k, d]) =>
+      `<button type="button" class="app" role="radio" data-capp="${k}" aria-checked="${k === calc.app}"><svg aria-hidden="true"><use href="#i-${d.icon}"/></svg>${d.name[lang]}</button>`).join('');
+  };
+  const renderFaults = () => {
+    const d = CALC[calc.app];
+    faultsBox.innerHTML = d.faults.map((f, i) =>
+      `<button type="button" class="fault" role="radio" data-fault="${i}" aria-checked="${i === calc.fault}">${f[lang]}</button>`).join('');
+  };
+  const ageText = n => n === 0 ? (lang === 'ca' ? "Menys d'1 any" : 'Menos de 1 año') : `${n} ${lang === 'ca' ? (n === 1 ? 'any' : 'anys') : (n === 1 ? 'año' : 'años')}`;
+  const compute = () => {
+    const d = CALC[calc.app], f = d.faults[calc.fault];
+    const mid = (f.min + f.max) / 2;
+    const ratio = mid / d.nou, ageR = Math.min(calc.age / d.vida, 1);
+    const p = Math.max(0, Math.min(100, (ratio / 0.6) * 60 + ageR * 40));
+    const v = p < 50 ? 'yes' : p < 72 ? 'maybe' : 'no';
+    return {d, f, mid, p, v};
+  };
+  const update = () => {
+    const d = CALC[calc.app];
+    ageIn.max = d.max;
+    if (calc.age > d.max) calc.age = d.max;
+    ageIn.value = calc.age;
+    ageIn.style.setProperty('--p', (calc.age / d.max * 100) + '%');
+    $('#age-max').textContent = d.max + '+';
+    $('#age-out').textContent = ageText(calc.age);
+    const r = compute();
+    $('#needle').style.transform = `rotate(${-90 + r.p * 1.8}deg)`;
+    const vd = VERDICT[r.v];
+    const box = $('#verdict');
+    box.className = 'verdict ' + vd.cls;
+    box.querySelector('h3').textContent = vd[lang][0];
+    box.querySelector('p').textContent = vd[lang][1];
+    $('#o-rep').textContent = `${r.f.min}–${eur(r.f.max)}`;
+    $('#o-new').textContent = eur(r.d.nou);
+    const save = Math.max(0, r.d.nou - r.mid);
+    $('#o-save').textContent = save > 0 ? '≈ ' + eur(Math.round(save / 10) * 10) : '—';
+    $('#o-kg').textContent = r.d.kg < 1 ? `≈ ${Math.round(r.d.kg * 1000)} g` : `≈ ${r.d.kg} kg`;
+    refreshLinks();
+  };
+  const renderCalc = () => { renderApps(); renderFaults(); update(); };
+  ageIn.addEventListener('input', () => { calc.age = +ageIn.value; update(); });
+  // Fletxes de teclat dins dels grups de ràdio
+  [appsBox, faultsBox].forEach(box => box.addEventListener('keydown', e => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const items = [...box.querySelectorAll('[role=radio]')];
+    const i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const n = items[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+    n.click(); box.querySelector(`[data-${box === appsBox ? 'capp' : 'fault'}="${n.dataset.capp || n.dataset.fault}"]`)?.focus();
+  }));
+
+  /* ---------- Idioma ---------- */
   const setLang = l => {
     lang = l;
     root.dataset.lang = l;
     root.lang = l;
-    document.querySelectorAll('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setlang === l)));
-    refresh();
+    $$('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setlang === l)));
+    renderCalc();
   };
 
+  /* ---------- Clics ---------- */
   document.addEventListener('click', e => {
     const l = e.target.closest('[data-setlang]');
     if (l) { setLang(l.dataset.setlang); try { history.replaceState(null, '', '#' + l.dataset.setlang); } catch (err) {} return; }
     const c = e.target.closest('[data-app]');
     if (c) {
       app = app === c.dataset.app ? null : c.dataset.app;
-      document.querySelectorAll('[data-app]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.app === app)));
-      refresh();
+      $$('[data-app]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.app === app)));
+      refreshLinks();
       return;
     }
-    const w = e.target.closest('[data-wa]');
-    if (w && !WHATSAPP) {
-      e.preventDefault();
-      const n = document.getElementById(w.dataset.note);
-      if (n) n.hidden = false;
-    }
+    const ca = e.target.closest('[data-capp]');
+    if (ca) { calc.app = ca.dataset.capp; calc.fault = 0; renderCalc(); return; }
+    const fa = e.target.closest('[data-fault]');
+    if (fa) { calc.fault = +fa.dataset.fault; renderFaults(); update(); return; }
+    const go = e.target.closest('[data-calc]');
+    if (go) { calc.app = go.dataset.calc; calc.fault = 0; renderCalc(); }
   });
   window.addEventListener('hashchange', () => {
     const h = location.hash.slice(1);
     if (h === 'ca' || h === 'es') setLang(h);
   });
 
+  /* ---------- Capçalera i barra mòbil ---------- */
+  const nav = $('#nav'), mbar = $('#mbar'), hero = $('.hero');
+  const onScroll = () => {
+    nav.classList.toggle('solid', window.scrollY > 40);
+    const past = hero.getBoundingClientRect().bottom < 80;
+    const nearEnd = (window.innerHeight + window.scrollY) > document.body.scrollHeight - 260;
+    mbar.classList.toggle('show', past && !nearEnd);
+  };
+  window.addEventListener('scroll', onScroll, {passive: true});
+  onScroll();
+
+  /* ---------- Animacions en entrar ---------- */
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const countUp = el => {
+    const target = +el.dataset.count;
+    if (reduce || !target) return;
+    const t0 = performance.now(), dur = 1200;
+    const tick = t => {
+      const k = Math.min((t - t0) / dur, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('in');
+      en.target.querySelectorAll('[data-count]').forEach(countUp);
+      io.unobserve(en.target);
+    }), {threshold: .15, rootMargin: '0px 0px -40px 0px'});
+    $$('.reveal, #steps').forEach(el => io.observe(el));
+  } else {
+    $$('.reveal, #steps').forEach(el => el.classList.add('in'));
+  }
+
+  /* ---------- Conversa animada ---------- */
+  const steps = $$('#chat [data-step]');
+  if (reduce) {
+    steps.forEach(s => { if (!s.hasAttribute('data-typing')) s.classList.add('on'); });
+  } else {
+    let i = 0, timer = null, running = false;
+    const next = () => {
+      if (i >= steps.length) { timer = setTimeout(() => { steps.forEach(s => s.classList.remove('on')); i = 0; next(); }, 4200); return; }
+      const s = steps[i];
+      if (i > 0 && steps[i - 1].hasAttribute('data-typing')) steps[i - 1].classList.remove('on');
+      s.classList.add('on');
+      i++;
+      timer = setTimeout(next, s.hasAttribute('data-typing') ? 1500 : (s.classList.contains('quote') ? 2200 : 1100));
+    };
+    const chatIO = new IntersectionObserver(([en]) => {
+      if (en.isIntersecting && !running) { running = true; next(); }
+      else if (!en.isIntersecting && running) { running = false; clearTimeout(timer); }
+    });
+    chatIO.observe($('#chat'));
+  }
+
+  /* ---------- Inici ---------- */
   const h = location.hash.slice(1);
-  const nav = (navigator.language || '').toLowerCase();
-  setLang(h === 'ca' || h === 'es' ? h : nav.startsWith('es') ? 'es' : 'ca');
+  const navLang = (navigator.language || '').toLowerCase();
+  setLang(h === 'ca' || h === 'es' ? h : navLang.startsWith('es') ? 'es' : 'ca');
 }
 </script>
 </body>
