@@ -186,6 +186,14 @@ p{margin:0}
 .app[aria-checked="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px rgba(3,160,61,.15)}
 .app[aria-checked="true"] svg{color:var(--green-ink)}
 .faults{display:flex;flex-wrap:wrap;gap:8px}
+.q[hidden]{display:none}
+.q-help{font-size:14.5px;color:var(--muted);margin-top:-4px}
+.tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tier{display:grid;gap:4px;align-content:start;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:var(--ink);transition:all .2s ease}
+.tier b{font:700 17px/1.2 var(--display);color:var(--navy)}
+.tier small{font-size:13.5px;color:var(--muted);line-height:1.4}
+.tier:hover{border-color:var(--navy-3)}
+.tier[aria-checked="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px rgba(3,160,61,.15)}
 .fault{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:500 15px/1 var(--body);transition:all .2s ease}
 .fault:hover{border-color:var(--navy-3)}
 .fault[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -400,6 +408,7 @@ footer a{color:#fff}
   .nav .btn-sm{display:none}
 }
 @media (max-width:600px){
+  .tiers{grid-template-columns:minmax(0,1fr)}
   .plus-perks{gap:12px}
   .pp{padding:18px 16px}
   .pp .big{font-size:27px}
@@ -601,9 +610,14 @@ footer a{color:#fff}
             <p class="q-label" id="q2"><i>2</i><span lang="ca">Què li passa?</span><span lang="es">¿Qué le pasa?</span></p>
             <div class="faults" role="radiogroup" aria-labelledby="q2" id="faults"></div>
           </div>
+          <div class="q" id="q-tier" hidden>
+            <p class="q-label" id="q2b"><i>3</i><span lang="ca">Quant va costar el mòbil quan era nou?</span><span lang="es">¿Cuánto costó el móvil cuando era nuevo?</span></p>
+            <p class="q-help"><span lang="ca">El preu de la pantalla depèn molt del mòbil. Si no ho saps, tria «No ho sé».</span><span lang="es">El precio de la pantalla depende mucho del móvil. Si no lo sabes, elige «No lo sé».</span></p>
+            <div class="tiers" role="radiogroup" aria-labelledby="q2b" id="tiers"></div>
+          </div>
           <div class="q age">
             <div class="age-row">
-              <label class="q-label" for="age"><i>3</i><span lang="ca">Quants anys té?</span><span lang="es">¿Cuántos años tiene?</span></label>
+              <label class="q-label" for="age"><i id="age-n">3</i><span lang="ca">Quants anys té?</span><span lang="es">¿Cuántos años tiene?</span></label>
               <output id="age-out" for="age"></output>
             </div>
             <input type="range" id="age" min="0" max="15" step="1" value="5">
@@ -875,11 +889,26 @@ footer a{color:#fff}
       {ca: 'No escalfa gens', es: 'No calienta nada', min: 85, max: 200},
       {ca: 'El ventilador no gira', es: 'El ventilador no gira', min: 100, max: 180}]},
     mobil: {icon: 'phone', name: {ca: 'Mòbil', es: 'Móvil'}, art: {ca: 'el mòbil', es: 'el móvil'}, nou: 540, vida: 4, kg: 0.2, max: 8, faults: [
-      {ca: 'Pantalla trencada (gamma mitjana)', es: 'Pantalla rota (gama media)', min: 70, max: 150, nou: 300},
-      {ca: 'Pantalla trencada (iPhone o gamma alta)', es: 'Pantalla rota (iPhone o gama alta)', min: 180, max: 380, nou: 1000},
+      {ca: 'Pantalla trencada', es: 'Pantalla rota', tiers: true},
       {ca: 'La bateria dura poc', es: 'La batería dura poco', min: 50, max: 110},
       {ca: 'No carrega', es: 'No carga', min: 40, max: 90},
       {ca: 'Càmera o altaveu', es: 'Cámara o altavoz', min: 50, max: 150}]}
+  };
+
+  // Pantalla del mòbil: el preu depèn de quant va costar el mòbil nou (més fàcil de saber que la "gamma").
+  const TIERS = [
+    {k: 'baja', name: {ca: 'Menys de 300 €', es: 'Menos de 300 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.', es: 'Por ejemplo: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.'}, min: 60, max: 120, nou: 200},
+    {k: 'media', name: {ca: 'Entre 300 i 700 €', es: 'Entre 300 y 700 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.', es: 'Por ejemplo: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.'}, min: 100, max: 190, nou: 500},
+    {k: 'alta', name: {ca: 'Més de 700 €', es: 'Más de 700 €'}, ex: {ca: 'Per exemple: qualsevol iPhone (menys el SE), Samsung Galaxy S o Z, Google Pixel Pro.', es: 'Por ejemplo: cualquier iPhone (menos el SE), Samsung Galaxy S o Z, Google Pixel Pro.'}, min: 180, max: 380, nou: 1000},
+    {k: 'nose', name: {ca: 'No ho sé', es: 'No lo sé'}, ex: {ca: "Cap problema: envia'ns una foto del mòbil per darrere i t'ho diem.", es: 'No pasa nada: mándanos una foto del móvil por detrás y te lo decimos.'}, min: 60, max: 380, nou: 540}
+  ];
+  const tierOf = () => TIERS.find(t => t.k === calc.tier);
+  // Avaria seleccionada, amb el preu de la gamma si és la pantalla del mòbil
+  const curFault = () => {
+    const f = CALC[calc.app].faults[calc.fault];
+    if (!f.tiers) return f;
+    const t = tierOf();
+    return {...f, min: t.min, max: t.max, nou: t.nou};
   };
 
   const VERDICT = {
@@ -893,7 +922,7 @@ footer a{color:#fff}
   const $$ = s => [...document.querySelectorAll(s)];
   let lang = 'ca';
   let app = null;
-  const calc = {app: 'rentadora', fault: 1, age: 5};
+  const calc = {app: 'rentadora', fault: 1, age: 5, tier: 'nose'};
 
   const eur = n => new Intl.NumberFormat(lang === 'ca' ? 'ca-ES' : 'es-ES', {maximumFractionDigits: 0}).format(n) + ' €';
 
@@ -907,10 +936,18 @@ footer a{color:#fff}
   const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
   const calcMsg = () => {
     const d = CALC[calc.app], f = d.faults[calc.fault];
+    const t = f.tiers && calc.tier !== 'nose' ? tierOf() : null;
+    const what = {
+      ca: lc(f.ca) + (t ? ` (va costar ${lc(t.name.ca)})` : ''),
+      es: lc(f.es) + (t ? ` (costó ${lc(t.name.es)})` : '')
+    };
+    const extra = calc.app === 'mobil'
+      ? {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás.'}
+      : {ca: "Us envio un vídeo de l'avaria i una foto de l'etiqueta.", es: 'Os envío un vídeo de la avería y una foto de la etiqueta.'};
     const yrs = calc.age === 0 ? (lang === 'ca' ? "menys d'1 any" : 'menos de 1 año') : `${calc.age} ${lang === 'ca' ? (calc.age === 1 ? 'any' : 'anys') : (calc.age === 1 ? 'año' : 'años')}`;
     return lang === 'ca'
-      ? `Hola! Tinc un problema amb ${d.art.ca}: ${lc(f.ca)}. Té uns ${yrs}. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
-      : `¡Hola! Tengo un problema con ${d.art.es}: ${lc(f.es)}. Tiene unos ${yrs}. Os envío un vídeo de la avería y una foto de la etiqueta.`;
+      ? `Hola! Tinc un problema amb ${d.art.ca}: ${what.ca}. Té uns ${yrs}. ${extra.ca}`
+      : `¡Hola! Tengo un problema con ${d.art.es}: ${what.es}. Tiene unos ${yrs}. ${extra.es}`;
   };
   const plusMsg = () => lang === 'ca'
     ? "Hola! M'interessa Repara Plus. Aviseu-me quan estigui disponible, si us plau."
@@ -933,6 +970,15 @@ footer a{color:#fff}
     appsBox.innerHTML = Object.entries(CALC).map(([k, d]) =>
       `<button type="button" class="app" role="radio" data-capp="${k}" aria-checked="${k === calc.app}"><svg aria-hidden="true"><use href="#i-${d.icon}"/></svg>${d.name[lang]}</button>`).join('');
   };
+  const tiersBox = $('#tiers');
+  const renderTiers = () => {
+    const show = !!CALC[calc.app].faults[calc.fault].tiers;
+    $('#q-tier').hidden = !show;
+    $('#age-n').textContent = show ? '4' : '3';
+    if (!show) return;
+    tiersBox.innerHTML = TIERS.map(t =>
+      `<button type="button" class="tier" role="radio" data-tier="${t.k}" aria-checked="${t.k === calc.tier}"><b>${t.name[lang]}</b><small>${t.ex[lang]}</small></button>`).join('');
+  };
   const renderFaults = () => {
     const d = CALC[calc.app];
     faultsBox.innerHTML = d.faults.map((f, i) =>
@@ -943,7 +989,7 @@ footer a{color:#fff}
   // ha passat la vida útil i la reparació supera els 200 €, tampoc.
   const ZONES = {yes: [5, 33], maybe: [44, 61], no: [71, 95]};
   const compute = () => {
-    const d = CALC[calc.app], f = d.faults[calc.fault];
+    const d = CALC[calc.app], f = curFault();
     const nou = f.nou || d.nou;
     const mid = (f.min + f.max) / 2;
     const ratio = mid / nou, ageR = calc.age / d.vida;
@@ -978,17 +1024,18 @@ footer a{color:#fff}
     $('#o-kg').textContent = r.d.kg < 1 ? `≈ ${Math.round(r.d.kg * 1000)} g` : `≈ ${r.d.kg} kg`;
     refreshLinks();
   };
-  const renderCalc = () => { renderApps(); renderFaults(); update(); };
+  const renderCalc = () => { renderApps(); renderFaults(); renderTiers(); update(); };
   ageIn.addEventListener('input', () => { calc.age = +ageIn.value; update(); });
   // Fletxes de teclat dins dels grups de ràdio
-  [appsBox, faultsBox].forEach(box => box.addEventListener('keydown', e => {
+  [appsBox, faultsBox, tiersBox].forEach(box => box.addEventListener('keydown', e => {
     if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
     const items = [...box.querySelectorAll('[role=radio]')];
     const i = items.indexOf(document.activeElement);
     if (i < 0) return;
     e.preventDefault();
-    const n = items[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
-    n.click(); box.querySelector(`[data-${box === appsBox ? 'capp' : 'fault'}="${n.dataset.capp || n.dataset.fault}"]`)?.focus();
+    const ni = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[ni].click();
+    box.querySelectorAll('[role=radio]')[ni]?.focus();
   }));
 
   /* ---------- Idioma ---------- */
@@ -1014,7 +1061,9 @@ footer a{color:#fff}
     const ca = e.target.closest('[data-capp]');
     if (ca) { calc.app = ca.dataset.capp; calc.fault = 0; renderCalc(); return; }
     const fa = e.target.closest('[data-fault]');
-    if (fa) { calc.fault = +fa.dataset.fault; renderFaults(); update(); return; }
+    if (fa) { calc.fault = +fa.dataset.fault; renderFaults(); renderTiers(); update(); return; }
+    const ti = e.target.closest('[data-tier]');
+    if (ti) { calc.tier = ti.dataset.tier; renderTiers(); update(); return; }
     const bl = e.target.closest('[data-billset]');
     if (bl) {
       $('#repara-plus').dataset.bill = bl.dataset.billset;

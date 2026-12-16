@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan Repara · App para técnicos (demo)</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Demo de la app de trabajo para los técnicos de Plan Repara.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#02203C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --navy:#02203C; --navy-2:#0A3157; --navy-3:#123E6B;
+  --green:#03A03D; --green-ink:#017A2E; --green-soft:#E6F6EC;
+  --amber:#B76E00; --amber-soft:#FFF4DC;
+  --red:#C0392B; --red-soft:#FDECEA;
+  --ink:#0E1B2B; --muted:#5A6878; --line:#E1E8EE; --bg:#F2F5F8;
+  --display:"Poppins","Segoe UI",Arial,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.5 var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(800px 600px at 90% 10%,rgba(3,160,61,.25),transparent 65%),radial-gradient(700px 500px at 0% 100%,rgba(18,62,107,.9),transparent 70%),var(--navy)}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{display:block}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+p{margin:0}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:8px}
+
+/* Escritorio: explicación + móvil */
+.stage{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,6vw,90px);align-items:center;max-width:1160px;margin:0 auto;padding:40px max(4vw,20px)}
+.side{color:#fff;display:grid;gap:22px;max-width:480px}
+.side .brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--display)}
+.side .brand svg{width:40px;height:40px}
+.side .brand .r{color:#3DD47A}
+.side .tag{display:inline-flex;align-self:start;justify-self:start;padding:7px 12px;border-radius:999px;background:rgba(3,160,61,.18);border:1px solid rgba(91,224,140,.4);color:#5BE08C;font:700 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.side h1{font-size:clamp(34px,4vw,50px);line-height:1.05;font-weight:800}
+.side h1 em{font-style:normal;color:#3DD47A}
+.side > p{color:#B9C9DA;font-size:17px}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.side li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;color:#E3ECF5;font-size:15.5px;align-items:start}
+.side li i{width:28px;height:28px;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.side li i svg{width:15px;height:15px;color:#fff}
+.side .hint{padding:14px 16px;border-radius:14px;border:1px dashed rgba(255,255,255,.25);color:#C9D6E3;font-size:14px}
+.side .hint b{color:#fff}
+.side .reset{justify-self:start;background:none;border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px}
+.side .reset:hover{border-color:#fff}
+
+.phone{width:392px;height:min(820px,calc(100vh - 40px));min-height:640px;border-radius:50px;padding:12px;background:linear-gradient(160deg,#1D3F66,#071628);box-shadow:0 60px 100px -40px rgba(0,0,0,.85),inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.app{position:relative;height:100%;border-radius:39px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+
+/* Cabecera de la app */
+.top{background:var(--navy);color:#fff;padding:34px 18px 16px;display:grid;gap:14px;flex:none;position:relative}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hello{display:flex;align-items:center;gap:10px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--green);display:grid;place-items:center;font:700 15px/1 var(--display);color:#fff;flex:none}
+.hello small{display:block;color:#9FB3C8;font-size:12.5px}
+.hello b{font:700 17px/1.2 var(--display)}
+.demo{font:700 10.5px/1 var(--body);letter-spacing:.1em;padding:6px 9px;border-radius:999px;background:rgba(255,209,92,.16);color:#FFD15C;border:1px solid rgba(255,209,92,.4)}
+.avail{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.avail p{font-size:13.5px;color:#D5E1EC}
+.avail p b{color:#fff}
+.switch{position:relative;width:50px;height:30px;border-radius:999px;border:0;background:#4B5D70;flex:none;transition:background .2s ease}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s ease;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.switch[aria-checked="true"]{background:var(--green)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+
+/* Contenido */
+.content{flex:1;overflow-y:auto;padding:16px 14px 24px;display:grid;grid-auto-rows:max-content;gap:12px;align-content:start;scrollbar-width:thin}
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 0}
+.sec-title h2{font-size:17px}
+.sec-title span{font-size:12.5px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;display:grid;gap:8px;justify-items:center}
+.empty svg{width:42px;height:42px;color:#AFBCC9}
+
+.card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(2,32,60,.06),0 8px 20px -14px rgba(2,32,60,.25);display:grid;gap:10px}
+.job-head{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ic{width:44px;height:44px;border-radius:13px;background:var(--green-soft);color:var(--green-ink);display:grid;place-items:center}
+.ic svg{width:24px;height:24px}
+.job-head h3{font-size:15.5px;line-height:1.25}
+.job-head small{color:var(--muted);font-size:12.5px}
+.new{font:700 10.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--green-ink);background:var(--green-soft);padding:5px 8px;border-radius:999px}
+.diag{display:flex;gap:8px;align-items:flex-start;background:#F5F8FB;border-radius:12px;padding:9px 11px;font-size:13.5px;line-height:1.4}
+.diag svg{width:17px;height:17px;color:var(--green-ink);flex:none;margin-top:1px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.meta svg{width:15px;height:15px}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.money div{border-radius:12px;padding:8px 10px;background:#F5F8FB}
+.money small{display:block;font-size:11.5px;color:var(--muted)}
+.money b{font:800 18px/1.2 var(--display);letter-spacing:-.01em}
+.money .you{background:var(--green-soft)}
+.money .you b{color:var(--green-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;border:0;padding:0 16px;font:700 15px/1 var(--display);transition:transform .15s ease,background .2s ease}
+.btn:active{transform:scale(.98)}
+.btn svg{width:19px;height:19px}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:disabled{background:#B9C6D2;cursor:not-allowed}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn-block{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.link{background:none;border:0;color:var(--green-ink);font-weight:600;font-size:13.5px;padding:6px 0;justify-self:center;text-decoration:underline;text-underline-offset:2px}
+
+.slot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.when{display:inline-flex;align-items:center;gap:6px;font:700 13px/1 var(--display);color:var(--navy);background:#EAF0F6;padding:7px 10px;border-radius:999px}
+.when svg{width:15px;height:15px}
+.when.today{background:var(--navy);color:#fff}
+.client{display:grid;gap:4px;font-size:13.5px}
+.client b{font-size:14.5px}
+.client span{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.client svg{width:15px;height:15px;flex:none}
+
+/* Cobros */
+.sum{background:var(--navy);color:#fff;border-radius:20px;padding:16px;display:grid;gap:12px;position:relative;overflow:hidden}
+.sum::before{content:"";position:absolute;width:240px;height:240px;right:-90px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(3,160,61,.45),transparent 70%)}
+.sum small{color:#9FB3C8;font-size:12.5px}
+.sum .big{font:800 32px/1 var(--display);letter-spacing:-.02em}
+.sum .big span{font-size:14px;font-weight:600;color:#9FB3C8;margin-left:4px}
+.sum-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;position:relative}
+.sum-row div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
+.sum-row b{display:block;font:700 15px/1.2 var(--display)}
+.sum-row small{font-size:11px}
+.pay{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}
+.pay .ic{width:40px;height:40px;border-radius:12px}
+.pay .ic svg{width:21px;height:21px}
+.pay b{font-size:14px}
+.pay small{display:block;color:var(--muted);font-size:12px}
+.pay .amt{text-align:right}
+.pay .amt b{font:700 15px/1.2 var(--display)}
+.pill{display:inline-block;font:700 10.5px/1 var(--body);padding:4px 7px;border-radius:999px;margin-top:4px}
+.pill.ok{background:var(--green-soft);color:var(--green-ink)}
+.pill.wait{background:var(--amber-soft);color:var(--amber)}
+.note{font-size:12.5px;color:var(--muted);text-align:center;padding:0 8px}
+
+/* Perfil */
+.prof{display:flex;gap:12px;align-items:center}
+.prof .avatar{width:54px;height:54px;font-size:19px}
+.prof h3{font-size:17px}
+.prof small{color:var(--muted);font-size:13px;display:block}
+.stars{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px;color:var(--ink)}
+.stars svg{width:15px;height:15px;color:#F2A600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:600;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.docs{display:grid;gap:8px}
+.doc{display:flex;gap:10px;align-items:center;font-size:13.5px}
+.doc i{width:24px;height:24px;border-radius:50%;background:var(--green);display:grid;place-items:center;flex:none}
+.doc i svg{width:13px;height:13px;color:#fff}
+.doc small{color:var(--muted);margin-left:auto;font-size:12px}
+.cond{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13.5px}
+.cond li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
+.cond svg{width:18px;height:18px;color:var(--green-ink)}
+
+/* Barra inferior */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+.tab{position:relative;border:0;background:none;display:grid;justify-items:center;gap:3px;padding:6px 0;font-size:11.5px;font-weight:600;color:#7C8A99;border-radius:12px}
+.tab svg{width:23px;height:23px}
+.tab[aria-selected="true"]{color:var(--green-ink)}
+.tab .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:999px;background:var(--red);color:#fff;font:700 10.5px/18px var(--body);padding:0 5px}
+
+/* Hoja inferior */
+.overlay{position:absolute;inset:0;background:rgba(2,20,38,.5);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:20}
+.overlay.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:#fff;border-radius:24px 24px 0 0;max-height:90%;overflow-y:auto;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:10px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet > *{flex-shrink:0}
+.sheet.on{transform:none}
+.grab{width:42px;height:5px;border-radius:5px;background:#D3DCE4;align-self:center}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sheet-head h2{font-size:19px;line-height:1.2}
+.sheet-head small{color:var(--muted);font-size:13px;display:block;margin-top:2px}
+.close{border:0;background:#EEF2F6;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.close svg{width:16px;height:16px}
+.vid{position:relative;border-radius:16px;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(150deg,#123E6B,#02203C);border:0;width:100%;display:block;padding:0}
+.vid .wm{position:absolute;left:50%;top:50%;width:34%;transform:translate(-50%,-50%);color:rgba(255,255,255,.18)}
+.vid .play{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
+.vid .play svg{width:20px;height:20px;margin-left:3px;color:var(--navy)}
+.vid .lab{position:absolute;left:10px;bottom:9px;color:#fff;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+.vid .lab svg{width:15px;height:15px}
+.blk{display:grid;gap:6px}
+.blk h4{margin:0;font:700 12px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.blk p{font-size:14px}
+.quote{border-left:3px solid var(--green);padding:2px 0 2px 10px;font-style:italic;color:#33475B}
+.lock{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);background:#F5F8FB;border-radius:12px;padding:9px 11px}
+.lock svg{width:16px;height:16px;flex:none}
+.calc{width:100%;border-collapse:collapse;font-size:13.5px}
+.calc td{padding:6px 0;border-bottom:1px solid var(--line)}
+.calc td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calc tr.neg td:last-child{color:var(--muted)}
+.calc tr.tot td{font-weight:700;color:var(--green-ink);border-bottom:0;font-size:15px}
+.calc tr.net td{font-weight:700;border-bottom:0}
+.small{font-size:12px;color:var(--muted)}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:12px;border-radius:14px;border:1.5px solid var(--line)}
+.step.done{border-color:var(--green);background:var(--green-soft)}
+.step .n{width:34px;height:34px;border-radius:50%;background:#EEF2F6;display:grid;place-items:center;font:700 14px/1 var(--display)}
+.step.done .n{background:var(--green);color:#fff}
+.step .n svg{width:17px;height:17px}
+.step b{font-size:14px;display:block}
+.step small{font-size:12.5px;color:var(--muted)}
+.step button{grid-column:2;justify-self:start;margin-top:6px}
+.field{display:grid;gap:6px}
+.field label{font-weight:600;font-size:13.5px}
+.field input{font:600 18px/1 var(--display);padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);width:100%}
+.field input:focus{outline:none;border-color:var(--green)}
+
+/* Aviso flotante */
+.toast{position:absolute;left:14px;right:14px;top:14px;z-index:40;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.4;display:flex;gap:10px;align-items:flex-start;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);transform:translateY(-140%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.toast.on{transform:none}
+.toast svg{width:18px;height:18px;color:#5BE08C;flex:none;margin-top:1px}
+
+@media (max-width:820px){
+  body{background:var(--navy)}
+  .stage{display:block;padding:0;min-height:0;max-width:none}
+  .side{display:none}
+  .phone{width:100%;height:100vh;height:100dvh;min-height:0;border-radius:0;padding:0;background:none;box-shadow:none}
+  .app{border-radius:0}
+  .top{padding-top:calc(14px + env(safe-area-inset-top))}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <path d="M16 9H42A12 12 0 0 1 54 21V37A12 12 0 0 1 42 49H25L14 58L15 49A11 11 0 0 1 4 38V21A12 12 0 0 1 16 9Z" fill="#fff" stroke="#03A03D" stroke-width="4.5" stroke-linejoin="round"/>
+      <g transform="translate(13 15) scale(1.22)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#02203C" stroke="#02203C" stroke-width="1.7" stroke-linejoin="round"/></g>
+      <circle cx="51" cy="13" r="11" fill="#03A03D" stroke="#fff" stroke-width="3.5"/>
+      <path d="M45.6 13.3l3.7 3.7 7-7.2" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-washer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8 4.8h.01M10.5 4.8h.01"/><circle cx="12" cy="14.3" r="4.2"/></g></symbol>
+    <symbol id="i-dish" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M4.5 7h15M8.5 11v6.5M12 11v6.5M15.5 11v6.5"/></g></symbol>
+    <symbol id="i-fridge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 9.5h12M9 4.8v2.2M9 12.5v4"/></g></symbol>
+    <symbol id="i-oven" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M3 8h18M6.5 5.8h.01M9.5 5.8h.01"/><rect x="6" y="10.5" width="12" height="7" rx="1"/></g></symbol>
+    <symbol id="i-micro" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><rect x="5" y="8" width="10" height="8" rx="1"/><path d="M18 9h.01M18 12h.01M18 15h.01"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-euro" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></g></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5l2.6-7.2A2 2 0 0 1 8 5h8a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5"/></g></symbol>
+    <symbol id="i-phonecall" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.5 4-2 1.4a11 11 0 0 0 6.4 6.4l1.4-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="M20 4L3.5 10.8l7 2.7 2.7 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.01"/></g></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+  <section class="side" aria-label="Sobre esta demo">
+    <span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span>
+    <span class="tag">Para técnicos · Demo</span>
+    <h1>Tu app de trabajo, <em>en el móvil</em></h1>
+    <p>Así ves los trabajos de Plan Repara: ya diagnosticados por vídeo, con el precio cerrado y lo que cobras tú, antes de aceptarlos.</p>
+    <ul>
+      <li><i><svg aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Trabajos cerca de ti</b>, con la avería y la pieza ya identificadas.</span></li>
+      <li><i><svg aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Sabes lo que cobras</b> antes de decir que sí. Sin cuotas ni pagar por contactos.</span></li>
+      <li><i><svg aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Tú eliges</b> qué trabajos aceptas, tus zonas y tus horarios.</span></li>
+      <li><i><svg aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Cobras en 48 horas</b> desde que el cliente confirma que funciona.</span></li>
+    </ul>
+    <p class="hint"><b>Pruébala:</b> abre un trabajo disponible, acéptalo y ciérralo desde "Mis trabajos". Los datos son de ejemplo.</p>
+    <button type="button" class="reset" data-reset>Reiniciar la demo</button>
+  </section>
+
+  <div class="phone">
+    <div class="app" id="app">
+      <header class="top">
+        <div class="top-row">
+          <div class="hello"><span class="avatar" aria-hidden="true">JP</span><div><small>Buenos días</small><b>Jordi Puig</b></div></div>
+          <span class="demo">DEMO</span>
+        </div>
+        <div class="avail">
+          <p id="avail-txt"></p>
+          <button type="button" class="switch" id="online" role="switch" aria-checked="true" aria-label="Disponible para recibir trabajos"></button>
+        </div>
+      </header>
+
+      <main class="content" id="content" tabindex="-1"></main>
+
+      <nav class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" class="tab" role="tab" data-tab="disp" aria-selected="true"><svg aria-hidden="true"><use href="#i-inbox"/></svg>Disponibles<span class="badge" id="b-disp"></span></button>
+        <button type="button" class="tab" role="tab" data-tab="mine" aria-selected="false"><svg aria-hidden="true"><use href="#i-cal"/></svg>Mis trabajos<span class="badge" id="b-mine"></span></button>
+        <button type="button" class="tab" role="tab" data-tab="pay" aria-selected="false"><svg aria-hidden="true"><use href="#i-euro"/></svg>Cobros</button>
+        <button type="button" class="tab" role="tab" data-tab="me" aria-selected="false"><svg aria-hidden="true"><use href="#i-user"/></svg>Perfil</button>
+      </nav>
+
+      <div class="overlay" id="overlay"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle"></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="toast-txt"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  /* ---------- Cómo se reparte el precio ----------
+     El cliente paga el precio cerrado con IVA. Plan Repara cobra al cliente un servicio fijo
+     de 8,18 € (sin IVA) y una comisión del 15 % sobre el precio del técnico. */
+  const IVA = 1.21, SERVICIO = 8.18, COMISION = 0.15;
+  const split = (precio, pieza) => {
+    const sinIva = precio / IVA;
+    const tuPrecio = sinIva - SERVICIO;
+    const comision = tuPrecio * COMISION;
+    const cobras = tuPrecio - comision;
+    return {sinIva, tuPrecio, comision, cobras, neto: cobras - pieza};
+  };
+  const eur = (n, dec = 2) => new Intl.NumberFormat('es-ES', {minimumFractionDigits: dec, maximumFractionDigits: dec}).format(n) + ' €';
+  const price = n => eur(n, Number.isInteger(n) ? 0 : 2);
+
+  const ICON = {lavadora: 'washer', lavavajillas: 'dish', frigorifico: 'fridge', horno: 'oven', microondas: 'micro'};
+
+  /* ---------- Datos de ejemplo ---------- */
+  const SEED = () => ({
+    online: true,
+    disp: [
+      {id: 1, tipo: 'lavadora', aparato: 'Lavadora Bosch Serie 4', edad: 7, cliente: 'No centrifuga y hace mucho ruido, como si arrastrara algo.', diag: 'Rodamientos del tambor desgastados. Cambio de rodamientos y retén.', pieza: 35, piezaTxt: 'Kit de rodamientos y retén', tiempo: '2 h', barrio: 'Gràcia', km: 1.2, franja: 'Mañana, 10–12 h', precio: 189, nombre: 'Marta G.', dir: 'C/ de Verdi, 12, 2º 1ª', tel: '600 00 00 01', nuevo: true},
+      {id: 2, tipo: 'lavavajillas', aparato: 'Lavavajillas Balay', edad: 5, cliente: 'Al terminar queda agua en el fondo y huele mal.', diag: 'Bomba de desagüe bloqueada. Limpieza del filtro y cambio de bomba.', pieza: 28, piezaTxt: 'Bomba de desagüe', tiempo: '45 min', barrio: 'Eixample Dreta', km: 2.8, franja: 'Jueves, 16–18 h', precio: 109, nombre: 'Pau R.', dir: 'C/ de Girona, 85, 4º 2ª', tel: '600 00 00 02', nuevo: true},
+      {id: 3, tipo: 'frigorifico', aparato: 'Frigorífico combi LG', edad: 8, cliente: 'Se hace una capa de hielo detrás y abajo no enfría.', diag: 'Falla el desescarche automático. Cambio de la resistencia de desescarche.', pieza: 30, piezaTxt: 'Resistencia de desescarche', tiempo: '1 h 15 min', barrio: 'Poblenou', km: 4.1, franja: 'Viernes, 9–11 h', precio: 159, nombre: 'Laia F.', dir: 'C/ de Pujades, 140, 1º 3ª', tel: '600 00 00 03', nuevo: false},
+      {id: 4, tipo: 'horno', aparato: 'Horno Teka', edad: 10, cliente: 'Los pasteles quedan crudos por abajo.', diag: 'Resistencia inferior fundida. Cambio de resistencia.', pieza: 32, piezaTxt: 'Resistencia inferior', tiempo: '1 h', barrio: 'Sants', km: 3.5, franja: 'Lunes, 12–14 h', precio: 129, nombre: 'Andrés M.', dir: 'C/ de Sant Antoni, 30, bajos', tel: '600 00 00 04', nuevo: false}
+    ],
+    mine: [
+      {id: 10, tipo: 'microondas', aparato: 'Microondas Whirlpool', edad: 4, cliente: 'Funciona, gira y hace ruido, pero no calienta.', diag: 'Condensador de alta tensión dañado. Cambio de condensador y diodo.', pieza: 37.19, piezaTxt: 'Condensador y diodo de alta tensión', tiempo: '40 min', barrio: 'Vila de Gràcia', km: 0.8, franja: 'Hoy, 17–19 h', hoy: true, precio: 119.9, nombre: 'Núria P.', dir: 'Travessera de Gràcia, 210, 3º 1ª', tel: '600 00 00 05'},
+      {id: 11, tipo: 'lavadora', aparato: 'Lavadora Samsung', edad: 3, cliente: 'Se para a mitad del programa con el tambor lleno de agua.', diag: 'Filtro de la bomba obstruido. Limpieza de filtro y bomba, sin pieza.', pieza: 0, piezaTxt: 'Sin pieza', tiempo: '40 min', barrio: 'Les Corts', km: 3.9, franja: 'Mañana, 9–11 h', precio: 79, nombre: 'Sergio L.', dir: 'C/ de Numància, 160, 6º 4ª', tel: '600 00 00 06'}
+    ],
+    pay: [
+      {id: 20, tipo: 'horno', aparato: 'Horno Balay', fecha: '15 dic', precio: 139, estado: 'wait', cuando: 'Se paga el 17 dic'},
+      {id: 21, tipo: 'lavadora', aparato: 'Lavadora Indesit', fecha: '12 dic', precio: 129, estado: 'ok', cuando: 'Pagado el 14 dic'},
+      {id: 22, tipo: 'frigorifico', aparato: 'Frigorífico Balay', fecha: '10 dic', precio: 119, estado: 'ok', cuando: 'Pagado el 12 dic'},
+      {id: 23, tipo: 'lavavajillas', aparato: 'Lavavajillas Bosch', fecha: '9 dic', precio: 99, estado: 'ok', cuando: 'Pagado el 11 dic'},
+      {id: 24, tipo: 'lavadora', aparato: 'Lavadora LG', fecha: '4 dic', precio: 199, estado: 'ok', cuando: 'Pagado el 6 dic'}
+    ],
+    zonas: ['Gràcia', 'Eixample', 'Sant Martí', 'Sants-Montjuïc', 'Les Corts', 'Sarrià-Sant Gervasi', 'Horta-Guinardó', 'Nou Barris', 'Sant Andreu', 'Ciutat Vella', "L'Hospitalet", 'Badalona'],
+    zonasOn: ['Gràcia', 'Eixample', 'Sant Martí', 'Sants-Montjuïc', 'Les Corts'],
+    aparatos: ['Lavadoras', 'Lavavajillas', 'Frigoríficos', 'Hornos', 'Microondas', 'Secadoras'],
+    aparatosOn: ['Lavadoras', 'Lavavajillas', 'Frigoríficos', 'Hornos', 'Microondas'],
+    dias: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    diasOn: ['L', 'M', 'X', 'J', 'V']
+  });
+  let S = SEED();
+  let tab = 'disp';
+  let closeStep = null;
+
+  const $ = s => document.querySelector(s);
+  const content = $('#content'), sheet = $('#sheet'), overlay = $('#overlay');
+  const icon = (id, cls = '') => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+  /* ---------- Aviso flotante ---------- */
+  let tt;
+  const toast = txt => {
+    $('#toast-txt').textContent = txt;
+    $('#toast').classList.add('on');
+    clearTimeout(tt);
+    tt = setTimeout(() => $('#toast').classList.remove('on'), 3200);
+  };
+
+  /* ---------- Hoja inferior ---------- */
+  const openSheet = html => {
+    sheet.innerHTML = `<span class="grab"></span>${html}`;
+    sheet.scrollTop = 0;
+    sheet.classList.add('on'); overlay.classList.add('on');
+    setTimeout(() => sheet.querySelector('.close')?.focus(), 50);
+  };
+  const closeSheet = () => { sheet.classList.remove('on'); overlay.classList.remove('on'); closeStep = null; };
+  const head = (title, sub) => `<div class="sheet-head"><div><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ''}</div><button type="button" class="close" data-close aria-label="Cerrar">${icon('x')}</button></div>`;
+
+  const moneyTable = j => {
+    const r = split(j.precio, j.pieza);
+    return `<table class="calc">
+      <tr><td>Precio cerrado que paga el cliente (con IVA)</td><td>${price(j.precio)}</td></tr>
+      <tr class="neg"><td>IVA</td><td>−${eur(j.precio - r.sinIva)}</td></tr>
+      <tr class="neg"><td>Servicio de Plan Repara al cliente</td><td>−${eur(SERVICIO)}</td></tr>
+      <tr><td>Tu precio</td><td>${eur(r.tuPrecio)}</td></tr>
+      <tr class="neg"><td>Comisión Plan Repara (15 %)</td><td>−${eur(r.comision)}</td></tr>
+      <tr class="tot"><td>Cobras (+ IVA)</td><td>${eur(r.cobras)}</td></tr>
+      <tr class="neg"><td>Pieza (la pones tú)</td><td>${j.pieza ? '−' + eur(j.pieza) : '0,00 €'}</td></tr>
+      <tr class="net"><td>Te queda por tu trabajo</td><td>≈ ${eur(r.neto, 0)}</td></tr>
+    </table>
+    <p class="small">El IVA lo facturas aparte, como siempre. Te pagamos por transferencia 48 h después de que el cliente confirme que funciona.</p>`;
+  };
+
+  /* ---------- Pantallas ---------- */
+  const jobCard = j => {
+    const r = split(j.precio, j.pieza);
+    return `<article class="card">
+      <div class="job-head"><span class="ic">${icon(ICON[j.tipo])}</span><div><h3>${esc(j.aparato)}</h3><small>${j.edad} años · ${esc(j.barrio)}</small></div>${j.nuevo ? '<span class="new">Nuevo</span>' : ''}</div>
+      <p class="diag">${icon('wrench')}<span><b>Diagnóstico:</b> ${esc(j.diag)}</span></p>
+      <div class="meta"><span>${icon('pin')}${j.km.toLocaleString('es-ES')} km</span><span>${icon('clock')}${esc(j.franja)}</span><span>${icon('wrench')}${esc(j.tiempo)}</span></div>
+      <div class="money"><div><small>Precio cerrado</small><b>${price(j.precio)}</b></div><div class="you"><small>Cobras (+ IVA)</small><b>${eur(r.cobras)}</b></div></div>
+      <button type="button" class="btn btn-navy btn-block" data-open="${j.id}">Ver trabajo</button>
+    </article>`;
+  };
+
+  const renderDisp = () => {
+    if (!S.online) return `<div class="empty">${icon('clock')}<b>Estás en pausa</b><p>No te llegarán trabajos nuevos hasta que vuelvas a activarte.</p></div>`;
+    if (!S.disp.length) return `<div class="empty">${icon('inbox')}<b>No hay más trabajos ahora</b><p>Te avisaremos por notificación cuando entre uno en tus zonas.</p></div>`;
+    return `<div class="sec-title"><h2>Trabajos cerca de ti</h2><span>${S.disp.length} disponibles</span></div>` + S.disp.map(jobCard).join('');
+  };
+
+  const mineCard = j => {
+    const r = split(j.precio, j.pieza);
+    return `<article class="card">
+      <div class="slot"><span class="when${j.hoy ? ' today' : ''}">${icon('cal')}${esc(j.franja)}</span><b>${eur(r.cobras)}</b></div>
+      <div class="job-head"><span class="ic">${icon(ICON[j.tipo])}</span><div><h3>${esc(j.aparato)}</h3><small>${esc(j.diag)}</small></div><span></span></div>
+      <div class="client"><b>${esc(j.nombre)}</b><span>${icon('pin')}${esc(j.dir)} · ${esc(j.barrio)}</span><span>${icon('phonecall')}${esc(j.tel)}</span></div>
+      <div class="row2"><button type="button" class="btn btn-ghost" data-demo="Aquí se abriría la llamada al cliente.">${icon('phonecall')}Llamar</button><button type="button" class="btn btn-ghost" data-demo="Aquí se abriría Google Maps con la dirección.">${icon('nav')}Cómo llegar</button></div>
+      <button type="button" class="btn btn-green btn-block" data-finish="${j.id}">${icon('check')}Marcar como terminado</button>
+      <button type="button" class="link" data-other="${j.id}">La avería es otra</button>
+    </article>`;
+  };
+
+  const renderMine = () => {
+    if (!S.mine.length) return `<div class="empty">${icon('cal')}<b>No tienes trabajos asignados</b><p>Acepta uno en "Disponibles".</p></div>`;
+    return `<div class="sec-title"><h2>Tu agenda</h2><span>${S.mine.length} asignados</span></div>` + S.mine.map(mineCard).join('');
+  };
+
+  const renderPay = () => {
+    const ok = S.pay.filter(p => p.estado === 'ok'), wait = S.pay.filter(p => p.estado === 'wait');
+    const sum = arr => arr.reduce((a, p) => a + split(p.precio, 0).cobras, 0);
+    return `<section class="sum">
+        <small>Cobrado en diciembre (+ IVA)</small>
+        <p class="big">${eur(sum(ok))}</p>
+        <div class="sum-row"><div><b>${eur(sum(wait))}</b><small>Pendiente</small></div><div><b>${S.pay.length}</b><small>Trabajos</small></div><div><b>0 €</b><small>Cuotas</small></div></div>
+      </section>
+      <div class="sec-title"><h2>Movimientos</h2><span>Diciembre</span></div>
+      <div class="card">${S.pay.map(p => `<div class="pay"><span class="ic">${icon(ICON[p.tipo])}</span><div><b>${esc(p.aparato)}</b><small>${esc(p.fecha)} · precio cerrado ${price(p.precio)}</small></div><div class="amt"><b>${eur(split(p.precio, 0).cobras)}</b><span class="pill ${p.estado}">${esc(p.cuando)}</span></div></div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:0">')}</div>
+      <button type="button" class="btn btn-ghost btn-block" data-demo="Aquí descargarías el resumen del mes para tu gestor.">${icon('doc')}Descargar resumen para el gestor</button>
+      <p class="note">Te pagamos por transferencia 48 h después de que el cliente confirme que funciona. Sin cuotas ni pagos por contacto.</p>`;
+  };
+
+  const chips = (list, on, key) => `<div class="chips">${list.map(x => `<button type="button" class="chip" data-chip="${key}" data-val="${esc(x)}" aria-pressed="${on.includes(x)}">${esc(x)}</button>`).join('')}</div>`;
+  const renderMe = () => `
+    <div class="card"><div class="prof"><span class="avatar" aria-hidden="true">JP</span><div><h3>Jordi Puig</h3><small>Técnico de electrodomésticos · Gràcia</small><span class="stars">${icon('star')}4,9 · 23 trabajos</span></div></div></div>
+    <div class="card"><div class="sec-title" style="margin:0"><h2>Tus zonas</h2><span>${S.zonasOn.length} activas</span></div>${chips(S.zonas, S.zonasOn, 'zonasOn')}</div>
+    <div class="card"><div class="sec-title" style="margin:0"><h2>Qué reparas</h2></div>${chips(S.aparatos, S.aparatosOn, 'aparatosOn')}</div>
+    <div class="card"><div class="sec-title" style="margin:0"><h2>Días que trabajas</h2></div>${chips(S.dias, S.diasOn, 'diasOn')}</div>
+    <div class="card"><div class="sec-title" style="margin:0"><h2>Documentación</h2></div><div class="docs">
+      <div class="doc"><i>${icon('check')}</i>Seguro de responsabilidad civil<small>Hasta 03/2027</small></div>
+      <div class="doc"><i>${icon('check')}</i>Alta de autónomo<small>Verificada</small></div>
+      <div class="doc"><i>${icon('check')}</i>Cuenta para los cobros<small>ES·· ···· 4821</small></div>
+    </div></div>
+    <div class="card"><div class="sec-title" style="margin:0"><h2>Tus condiciones</h2></div><ul class="cond">
+      <li>${icon('check')}<span>Sin cuota mensual ni pago por contactos.</span></li>
+      <li>${icon('check')}<span>Plan Repara se queda el 15 % de tu precio, solo cuando trabajas.</span></li>
+      <li>${icon('check')}<span>Cobras en 48 h desde que el cliente confirma que funciona.</span></li>
+      <li>${icon('check')}<span>Si al abrir la avería es otra y el cliente no acepta el nuevo precio, cobras 20 € por la visita.</span></li>
+      <li>${icon('check')}<span>Tú decides qué trabajos aceptas, tus zonas y tus horarios.</span></li>
+    </ul></div>
+    <button type="button" class="btn btn-ghost btn-block" data-reset>Reiniciar la demo</button>`;
+
+  const render = () => {
+    const html = {disp: renderDisp, mine: renderMine, pay: renderPay, me: renderMe}[tab]();
+    content.innerHTML = html;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
+    const bd = $('#b-disp'), bm = $('#b-mine');
+    bd.textContent = S.online ? S.disp.length : ''; bd.hidden = !S.online || !S.disp.length;
+    bm.textContent = S.mine.length; bm.hidden = !S.mine.length;
+    $('#online').setAttribute('aria-checked', String(S.online));
+    $('#avail-txt').innerHTML = S.online ? '<b>Disponible</b> · recibes trabajos en tus zonas' : '<b>En pausa</b> · no recibes trabajos nuevos';
+  };
+  const go = t => { tab = t; render(); content.scrollTop = 0; };
+
+  /* ---------- Detalle de un trabajo disponible ---------- */
+  const openJob = id => {
+    const j = S.disp.find(x => x.id === id);
+    if (!j) return;
+    openSheet(`${head(esc(j.aparato), `${j.edad} años · ${esc(j.barrio)} · a ${j.km.toLocaleString('es-ES')} km`)}
+      <button type="button" class="vid" data-demo="En la app real aquí ves el vídeo que envió el cliente.">${icon(ICON[j.tipo], 'wm')}<span class="play">${icon('play')}</span><span class="lab">${icon('video')}Vídeo del cliente · 0:24</span></button>
+      <div class="blk"><h4>Lo que dice el cliente</h4><p class="quote">"${esc(j.cliente)}"</p></div>
+      <div class="blk"><h4>Diagnóstico de Plan Repara</h4><p>${esc(j.diag)}</p><p class="small">Pieza: ${esc(j.piezaTxt)} (≈ ${price(j.pieza)}) · Tiempo estimado: ${esc(j.tiempo)}</p></div>
+      <div class="blk"><h4>Cuándo y dónde</h4><p>${esc(j.franja)} · ${esc(j.barrio)}</p><p class="lock">${icon('lock')}La dirección y el teléfono del cliente los verás al aceptar.</p></div>
+      <div class="blk"><h4>Lo que cobras</h4>${moneyTable(j)}</div>
+      <button type="button" class="btn btn-green btn-block" data-accept="${j.id}">${icon('check')}Aceptar trabajo</button>
+      <button type="button" class="btn btn-ghost btn-block" data-reject="${j.id}">No me interesa</button>`);
+  };
+
+  /* ---------- Cerrar un trabajo ---------- */
+  const openFinish = id => {
+    const j = S.mine.find(x => x.id === id);
+    if (!j) return;
+    closeStep = closeStep && closeStep.id === id ? closeStep : {id, foto: false, ok: false};
+    const st = closeStep, r = split(j.precio, j.pieza);
+    openSheet(`${head('Cerrar el trabajo', esc(j.aparato) + ' · ' + esc(j.nombre))}
+      <div class="step${st.foto ? ' done' : ''}"><span class="n">${st.foto ? icon('check') : '1'}</span><div><b>Foto del aparato funcionando</b><small>${st.foto ? 'Foto añadida' : 'Sirve de prueba para la garantía.'}</small></div>${st.foto ? '' : `<button type="button" class="btn btn-ghost" data-photo>${icon('camera')}Hacer foto</button>`}</div>
+      <div class="step${st.ok ? ' done' : ''}"><span class="n">${st.ok ? icon('check') : '2'}</span><div><b>El cliente confirma que funciona</b><small>${st.ok ? 'Confirmado por WhatsApp' : 'Le llega un mensaje y lo confirma desde su móvil.'}</small></div>${st.ok ? '' : `<button type="button" class="btn btn-ghost" data-confirm ${st.foto ? '' : 'disabled'}>Simular confirmación</button>`}</div>
+      <div class="blk"><h4>Cobrarás</h4><p><b style="font:800 24px/1 var(--display);color:var(--green-ink)">${eur(r.cobras)}</b> <span class="small">+ IVA, en 48 h</span></p></div>
+      <button type="button" class="btn btn-green btn-block" data-close-job="${j.id}" ${st.foto && st.ok ? '' : 'disabled'}>${icon('check')}Cerrar y cobrar</button>`);
+  };
+
+  const openOther = id => {
+    const j = S.mine.find(x => x.id === id);
+    if (!j) return;
+    openSheet(`${head('La avería es otra', esc(j.aparato))}
+      <p class="lock">${icon('alert')}No hagas nada que no esté aceptado. Propón el nuevo precio y el cliente decide desde su WhatsApp.</p>
+      <div class="field"><label for="np">Nuevo precio cerrado para el cliente (con IVA)</label><input id="np" type="number" inputmode="decimal" min="0" step="1" value="${Math.round(j.precio * 1.6)}"></div>
+      <p class="small">Si el cliente no acepta, cobras 20 € por la visita y el trabajo se cierra.</p>
+      <button type="button" class="btn btn-navy btn-block" data-send-other="${j.id}">Enviar al cliente</button>`);
+  };
+
+  /* ---------- Clics ---------- */
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button, .overlay');
+    if (!t) return;
+    if (t.matches('.overlay') || t.hasAttribute('data-close')) return closeSheet();
+    if (t.dataset.tab) return go(t.dataset.tab);
+    if (t.hasAttribute('data-reset')) { S = SEED(); closeSheet(); go('disp'); return toast('Demo reiniciada.'); }
+    if (t.id === 'online') { S.online = !S.online; render(); return toast(S.online ? 'Vuelves a estar disponible.' : 'En pausa: no recibirás trabajos nuevos.'); }
+    if (t.dataset.demo) return toast(t.dataset.demo);
+    if (t.dataset.open) return openJob(+t.dataset.open);
+    if (t.dataset.accept) {
+      const i = S.disp.findIndex(x => x.id === +t.dataset.accept);
+      const [j] = S.disp.splice(i, 1);
+      j.nuevo = false; S.mine.push(j);
+      closeSheet(); render();
+      return toast('¡Trabajo asignado! Ya ves la dirección y el teléfono en "Mis trabajos".');
+    }
+    if (t.dataset.reject) {
+      S.disp = S.disp.filter(x => x.id !== +t.dataset.reject);
+      closeSheet(); render();
+      return toast('Descartado. Se lo ofrecemos a otro técnico.');
+    }
+    if (t.dataset.finish) return openFinish(+t.dataset.finish);
+    if (t.hasAttribute('data-photo')) { closeStep.foto = true; return openFinish(closeStep.id); }
+    if (t.hasAttribute('data-confirm')) { closeStep.ok = true; return openFinish(closeStep.id); }
+    if (t.dataset.closeJob) {
+      const id = +t.dataset.closeJob;
+      const j = S.mine.find(x => x.id === id);
+      S.mine = S.mine.filter(x => x.id !== id);
+      S.pay.unshift({id: j.id, tipo: j.tipo, aparato: j.aparato, fecha: 'Hoy', precio: j.precio, estado: 'wait', cuando: 'Se paga en 48 h'});
+      closeSheet(); go('pay');
+      return toast(`¡Trabajo cerrado! Cobrarás ${eur(split(j.precio, 0).cobras)} + IVA en 48 h.`);
+    }
+    if (t.dataset.other) return openOther(+t.dataset.other);
+    if (t.dataset.sendOther) {
+      const v = parseFloat($('#np').value);
+      closeSheet();
+      return toast(`Enviado: nuevo precio de ${isNaN(v) ? '—' : price(v)}. Si no acepta, cobras 20 € por la visita.`);
+    }
+    if (t.dataset.chip) {
+      const arr = S[t.dataset.chip], v = t.dataset.val, i = arr.indexOf(v);
+      if (i >= 0) arr.splice(i, 1); else arr.push(v);
+      t.setAttribute('aria-pressed', String(i < 0));
+      if (t.dataset.chip === 'zonasOn') content.querySelector('.sec-title span').textContent = `${S.zonasOn.length} activas`;
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+
+  render();
+}
+</script>
+</body>
+</html>
