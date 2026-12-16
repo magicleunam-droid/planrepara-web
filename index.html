@@ -67,7 +67,8 @@ p{margin:0}
 .brand svg{width:38px;height:38px;flex:none}
 .brand .r{color:var(--green)}
 .nav-links{display:flex;gap:26px;font-weight:600;font-size:15px}
-.nav-links a{text-decoration:none;opacity:.85}
+.nav-links a{text-decoration:none;opacity:.85;white-space:nowrap}
+.brand,.btn{white-space:nowrap}
 .nav-links a:hover{opacity:1;color:var(--green)}
 .nav-right{display:flex;align-items:center;gap:10px}
 .langs{display:flex;border:1.5px solid currentColor;border-radius:999px;padding:3px;opacity:.95}
@@ -234,6 +235,65 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .opt.best li small{color:var(--on-navy-2)}
 .opt.best .tag{position:absolute;top:-14px;left:24px;background:var(--green);color:#fff;font:700 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border-radius:999px}
 
+/* Repara Plus */
+.plus{background:#011627;color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.plus::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(720px 500px at 100% 25%,rgba(3,160,61,.30),transparent 65%),
+  radial-gradient(560px 420px at 0% 100%,rgba(18,62,107,.9),transparent 70%),
+  radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/26px 26px}
+.plus-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px);align-items:center}
+.plus-copy{display:grid;gap:20px;justify-items:start}
+.soon{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(3,160,61,.16);border:1px solid rgba(91,224,140,.4);color:#5BE08C;font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.soon::before{content:"";width:8px;height:8px;border-radius:50%;background:#5BE08C;animation:ping 2s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(91,224,140,.6)}80%,100%{box-shadow:0 0 0 10px rgba(91,224,140,0)}}
+.plus h2{font-size:clamp(44px,5.4vw,68px);line-height:1}
+.plus h2 .p{color:#3DD47A}
+.plus-tag{font:700 clamp(20px,2vw,25px)/1.25 var(--display);color:#E3ECF5}
+.plus-lead{color:var(--on-navy-2);font-size:18px;max-width:30em}
+.bill{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.bill button{border:0;background:none;color:#fff;font:700 14px/1 var(--body);padding:0 16px;border-radius:999px;cursor:pointer;min-height:40px;transition:background .2s ease,color .2s ease}
+.bill button[aria-pressed="true"]{background:#fff;color:var(--navy)}
+.bill button em{font-style:normal;color:#3DD47A;margin-left:6px;font-size:12px}
+.bill button[aria-pressed="true"] em{color:var(--green-ink)}
+.plus-price{display:grid;gap:4px}
+.plus-price .amt{display:flex;align-items:baseline;gap:8px}
+.plus-price .amt b{font:800 clamp(48px,5vw,62px)/1 var(--display);letter-spacing:-.03em}
+.plus-price .amt span{color:var(--on-navy-2);font-size:18px;font-weight:600}
+.plus-price small{color:var(--on-navy-2);font-size:14.5px}
+.plus[data-bill="m"] [data-show="a"],.plus[data-bill="a"] [data-show="m"]{display:none!important}
+.plus-copy .micro{color:var(--on-navy-2);font-size:14px;margin-top:-8px}
+
+.mcard-wrap{perspective:1100px;justify-self:center;width:min(460px,100%)}
+.mcard{position:relative;aspect-ratio:1.586;border-radius:26px;padding:clamp(20px,3vw,30px);color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(135deg,#0E4A33 0%,#03284A 48%,#020F1C 100%);
+  box-shadow:0 50px 90px -35px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.14) inset,0 0 80px -20px rgba(3,160,61,.45);
+  transform:rotateX(var(--rx,9deg)) rotateY(var(--ry,-16deg)) rotateZ(2deg);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.mcard.live{transition:transform .12s linear}
+.mcard::after{content:"";position:absolute;inset:-50%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.18) 50%,transparent 58%);animation:sheen 6s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,35%{transform:translateX(-45%)}75%,100%{transform:translateX(45%)}}
+.mcard .wm{position:absolute;right:-30px;bottom:-40px;width:62%;color:rgba(61,212,122,.13)}
+.mcard-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.mcard-brand{display:flex;align-items:center;gap:10px;font:800 clamp(19px,2vw,23px)/1 var(--display);letter-spacing:-.02em}
+.mcard-brand svg{width:clamp(36px,4vw,44px);height:clamp(36px,4vw,44px)}
+.mcard-brand .p{color:#3DD47A}
+.chipcard{width:46px;height:34px;border-radius:8px;background:linear-gradient(135deg,#E9F7EE,#9ED9B4);opacity:.9;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.mcard-mid{position:relative;font:700 clamp(18px,2.2vw,24px)/1.2 var(--display);max-width:13em}
+.mcard-bot{display:flex;justify-content:space-between;align-items:flex-end;position:relative;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#B9C9DA}
+.mcard-bot b{display:block;color:#fff;font:700 15px/1.2 var(--body);letter-spacing:.02em;text-transform:none;margin-top:4px}
+
+.plus-perks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:clamp(44px,6vw,76px)}
+.pp{padding:24px 22px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:grid;gap:8px;align-content:start;transition:transform .3s ease,border-color .3s ease,background .3s ease}
+.pp:hover{transform:translateY(-6px);border-color:rgba(61,212,122,.55);background:rgba(255,255,255,.08)}
+.pp .ic{width:46px;height:46px;border-radius:14px;background:var(--green);display:grid;place-items:center;margin-bottom:6px}
+.pp .ic svg{width:23px;height:23px;color:#fff}
+.pp .big{font:800 32px/1 var(--display);color:#3DD47A;letter-spacing:-.02em}
+.pp h3{font-size:18px}
+.pp p{color:var(--on-navy-2);font-size:15px;line-height:1.45}
+.plus-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.plus-foot > div{display:flex;gap:14px;align-items:center;padding:18px 22px;border-radius:20px;border:1px dashed rgba(255,255,255,.22);color:#E3ECF5;font-size:15.5px;line-height:1.45}
+.plus-foot svg{width:26px;height:26px;color:#3DD47A;flex:none}
+.plus-legal{margin-top:22px;color:#8FA4B8;font-size:13px;line-height:1.55;max-width:60em}
+
 /* Qué reparamos */
 .fix{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .fix a{display:grid;gap:10px;align-content:start;text-decoration:none;padding:22px 18px;border-radius:20px;background:#fff;border:1.5px solid var(--line);transition:all .25s ease}
@@ -310,13 +370,18 @@ footer a{color:#fff}
 .f2{animation-delay:-2.5s}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 
-@media (max-width:1060px){
+@media (max-width:1140px){
   .nav-links{display:none}
+}
+@media (max-width:1060px){
   .promise{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fix{grid-template-columns:repeat(3,minmax(0,1fr))}
   .f1{left:-24px}.f2{right:-18px}
 }
 @media (max-width:900px){
+  .plus-grid,.plus-foot{grid-template-columns:minmax(0,1fr)}
+  .plus-perks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mcard{--rx:6deg;--ry:-8deg}
   .hero{padding-top:104px}
   .hero-grid,.calc,.tech-grid,.zone{grid-template-columns:minmax(0,1fr)}
   .stage{margin-top:12px}
@@ -336,6 +401,10 @@ footer a{color:#fff}
   .nav .btn-sm{display:none}
 }
 @media (max-width:600px){
+  .plus-perks{gap:12px}
+  .pp{padding:18px 16px}
+  .pp .big{font-size:27px}
+  .chipcard{width:38px;height:28px}
   body{font-size:16px}
   .apps{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fix{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -385,6 +454,13 @@ footer a{color:#fff}
     <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10V4.5a1.5 1.5 0 0 1 3 0V11M15 10.5V6.5a1.5 1.5 0 0 1 3 0v7.5a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5.2-3L3.6 14.6a1.5 1.5 0 0 1 2.5-1.6L9 16V8.5a1.5 1.5 0 0 1 3 0"/></g></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="logo-plus" viewBox="0 0 64 64">
+      <path d="M16 9H42A12 12 0 0 1 54 21V37A12 12 0 0 1 42 49H25L14 58L15 49A11 11 0 0 1 4 38V21A12 12 0 0 1 16 9Z" fill="#fff" stroke="#03A03D" stroke-width="4.5" stroke-linejoin="round"/>
+      <g transform="translate(13 15) scale(1.22)"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#02203C" stroke="#02203C" stroke-width="1.7" stroke-linejoin="round"/></g>
+      <circle cx="51" cy="13" r="11" fill="#03A03D" stroke="#fff" stroke-width="3.5"/>
+      <path d="M51 7.6v10.8M45.6 13h10.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-leaf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/></g></symbol>
   </defs>
 </svg>
@@ -395,7 +471,7 @@ footer a{color:#fff}
     <nav class="nav-links" aria-label="Seccions">
       <a href="#com-funciona"><span lang="ca">Com funciona</span><span lang="es">Cómo funciona</span></a>
       <a href="#calculadora"><span lang="ca">Calculadora</span><span lang="es">Calculadora</span></a>
-      <a href="#garanties"><span lang="ca">Garanties</span><span lang="es">Garantías</span></a>
+      <a href="#repara-plus">Repara <span style="color:var(--green)">Plus</span></a>
       <a href="#tecnics"><span lang="ca">Tècnics</span><span lang="es">Técnicos</span></a>
       <a href="#preguntes"><span lang="ca">Preguntes</span><span lang="es">Preguntas</span></a>
     </nav>
@@ -613,6 +689,58 @@ footer a{color:#fff}
     </div>
   </section>
 
+  <section class="section plus" id="repara-plus" data-bill="m" aria-labelledby="h-plus">
+    <div class="wrap">
+      <div class="plus-grid">
+        <div class="plus-copy reveal">
+          <span class="soon"><span lang="ca">Molt aviat</span><span lang="es">Muy pronto</span></span>
+          <h2 id="h-plus">Repara <span class="p">Plus</span></h2>
+          <p class="plus-tag"><span lang="ca">El teu tècnic de capçalera</span><span lang="es">Tu técnico de cabecera</span></p>
+          <p class="plus-lead"><span lang="ca">Una sola quota per a tota la llar. Desplaçament gratis, un 15 % menys en mà d'obra i un tècnic a casa en 24 hores.</span><span lang="es">Una sola cuota para todo el hogar. Desplazamiento gratis, un 15 % menos en mano de obra y un técnico en casa en 24 horas.</span></p>
+          <div class="bill" role="group" aria-label="Pagament">
+            <button type="button" data-billset="m" aria-pressed="true"><span lang="ca">Mensual</span><span lang="es">Mensual</span></button>
+            <button type="button" data-billset="a" aria-pressed="false"><span lang="ca">Anual</span><span lang="es">Anual</span><em>−17 %</em></button>
+          </div>
+          <div class="plus-price" aria-live="polite">
+            <div class="amt" data-show="m"><b>4,90 €</b><span lang="ca">/mes</span><span lang="es">/mes</span></div>
+            <div class="amt" data-show="a"><b>49 €</b><span lang="ca">/any</span><span lang="es">/año</span></div>
+            <small data-show="m"><span lang="ca">IVA inclòs · 58,80 € l'any · 12 mesos de permanència</span><span lang="es">IVA incluido · 58,80 € al año · 12 meses de permanencia</span></small>
+            <small data-show="a"><span lang="ca">IVA inclòs · surt a 4,08 € al mes · estalvies 9,80 €</span><span lang="es">IVA incluido · sale a 4,08 € al mes · ahorras 9,80 €</span></small>
+          </div>
+          <a class="btn btn-green" href="#" data-wa="plus" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Apunta't a la llista d'espera</span><span lang="es">Apúntate a la lista de espera</span></a>
+          <p class="micro"><span lang="ca">T'avisem quan obrim. Sense compromís.</span><span lang="es">Te avisamos cuando abramos. Sin compromiso.</span></p>
+        </div>
+
+        <div class="mcard-wrap reveal d2" id="mcard-wrap" aria-hidden="true">
+          <div class="mcard" id="mcard">
+            <svg class="wm" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>
+            <div class="mcard-top">
+              <span class="mcard-brand"><svg><use href="#logo-plus"/></svg><span>Repara <span class="p">Plus</span></span></span>
+              <span class="chipcard"></span>
+            </div>
+            <p class="mcard-mid"><span lang="ca">El teu tècnic de capçalera</span><span lang="es">Tu técnico de cabecera</span></p>
+            <div class="mcard-bot">
+              <span><span lang="ca">Membre</span><span lang="es">Miembro</span><b><span lang="ca">Tota la llar</span><span lang="es">Todo el hogar</span></b></span>
+              <span style="text-align:right">Barcelona<b>planrepara.com</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plus-perks">
+        <div class="pp reveal"><span class="ic"><svg aria-hidden="true"><use href="#i-home"/></svg></span><span class="big">0 €</span><h3><span lang="ca">Desplaçament gratis</span><span lang="es">Desplazamiento gratis</span></h3><p><span lang="ca">Normalment la visita costa entre 20 i 30 €.</span><span lang="es">Normalmente la visita cuesta entre 20 y 30 €.</span></p></div>
+        <div class="pp reveal d1"><span class="ic"><svg aria-hidden="true"><use href="#i-tag"/></svg></span><span class="big">−15 %</span><h3><span lang="ca">En la mà d'obra</span><span lang="es">En la mano de obra</span></h3><p><span lang="ca">En totes les reparacions de l'any.</span><span lang="es">En todas las reparaciones del año.</span></p></div>
+        <div class="pp reveal d2"><span class="ic"><svg aria-hidden="true"><use href="#i-clock"/></svg></span><span class="big">24 h</span><h3><span lang="ca">Tècnic prioritari</span><span lang="es">Técnico prioritario</span></h3><p><span lang="ca">Passes al davant a l'agenda.</span><span lang="es">Pasas delante en la agenda.</span></p></div>
+        <div class="pp reveal d3"><span class="ic"><svg aria-hidden="true"><use href="#i-video"/></svg></span><span class="big"><span lang="ca">1/any</span><span lang="es">1/año</span></span><h3><span lang="ca">Revisió anual</span><span lang="es">Revisión anual</span></h3><p><span lang="ca">Per videotrucada, per detectar avaries abans que arribin.</span><span lang="es">Por videollamada, para detectar averías antes de que lleguen.</span></p></div>
+      </div>
+      <div class="plus-foot reveal">
+        <div><svg aria-hidden="true"><use href="#i-euro"/></svg><span><span lang="ca">En una reparació típica t'estalvies uns 30 €. Amb dues reparacions l'any, la quota ja està pagada.</span><span lang="es">En una reparación típica te ahorras unos 30 €. Con dos reparaciones al año, la cuota ya está pagada.</span></span></div>
+        <div><svg aria-hidden="true"><use href="#i-shield"/></svg><span><span lang="ca">I tot el de sempre: preu tancat, pagues quan funciona i 12 mesos de garantia.</span><span lang="es">Y todo lo de siempre: precio cerrado, pagas cuando funciona y 12 meses de garantía.</span></span></div>
+      </div>
+      <p class="plus-legal"><span lang="ca">Una quota per llar. La quota mensual té 12 mesos de permanència. Els avantatges comencen 30 dies després de l'alta. Repara Plus no és una assegurança: no paga les avaries, et dona descomptes i prioritat.</span><span lang="es">Una cuota por hogar. La cuota mensual tiene 12 meses de permanencia. Las ventajas empiezan 30 días después del alta. Repara Plus no es un seguro: no paga las averías, te da descuentos y prioridad.</span></p>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="h-fix">
     <div class="wrap">
       <div class="section-head reveal">
@@ -778,13 +906,16 @@ footer a{color:#fff}
       ? `Hola! Tinc un problema amb ${d.art.ca}: ${f.ca.toLowerCase()}. Té uns ${yrs}. Us envio un vídeo de l'avaria i una foto de l'etiqueta.`
       : `¡Hola! Tengo un problema con ${d.art.es}: ${f.es.toLowerCase()}. Tiene unos ${yrs}. Os envío un vídeo de la avería y una foto de la etiqueta.`;
   };
+  const plusMsg = () => lang === 'ca'
+    ? "Hola! M'interessa Repara Plus. Aviseu-me quan estigui disponible, si us plau."
+    : '¡Hola! Me interesa Repara Plus. Avisadme cuando esté disponible, por favor.';
   const techMsg = () => lang === 'ca'
     ? "Hola! Sóc tècnic de reparacions a Barcelona i m'interessa treballar amb Plan Repara."
     : '¡Hola! Soy técnico de reparaciones en Barcelona y me interesa trabajar con Plan Repara.';
   const refreshLinks = () => {
     $$('[data-wa]').forEach(a => {
       const k = a.dataset.wa;
-      const text = k === 'tech' ? techMsg() : k === 'calc' ? calcMsg() : clientMsg();
+      const text = k === 'tech' ? techMsg() : k === 'calc' ? calcMsg() : k === 'plus' ? plusMsg() : clientMsg();
       a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
       a.target = '_blank';
     });
@@ -869,6 +1000,12 @@ footer a{color:#fff}
     if (ca) { calc.app = ca.dataset.capp; calc.fault = 0; renderCalc(); return; }
     const fa = e.target.closest('[data-fault]');
     if (fa) { calc.fault = +fa.dataset.fault; renderFaults(); update(); return; }
+    const bl = e.target.closest('[data-billset]');
+    if (bl) {
+      $('#repara-plus').dataset.bill = bl.dataset.billset;
+      $$('[data-billset]').forEach(b => b.setAttribute('aria-pressed', String(b === bl)));
+      return;
+    }
     const go = e.target.closest('[data-calc]');
     if (go) { calc.app = go.dataset.calc; calc.fault = 0; renderCalc(); }
   });
@@ -911,6 +1048,23 @@ footer a{color:#fff}
     $$('.reveal, #steps').forEach(el => io.observe(el));
   } else {
     $$('.reveal, #steps').forEach(el => el.classList.add('in'));
+  }
+
+  /* ---------- Targeta Repara Plus ---------- */
+  const card = $('#mcard'), cardWrap = $('#mcard-wrap');
+  if (!reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    cardWrap.addEventListener('pointermove', e => {
+      const r = cardWrap.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card.classList.add('live');
+      card.style.setProperty('--ry', (x * 22).toFixed(1) + 'deg');
+      card.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
+    });
+    cardWrap.addEventListener('pointerleave', () => {
+      card.classList.remove('live');
+      card.style.removeProperty('--ry');
+      card.style.removeProperty('--rx');
+    });
   }
 
   /* ---------- Conversa animada ---------- */
