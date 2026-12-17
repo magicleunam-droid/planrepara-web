@@ -41,7 +41,7 @@
     return '<div class="auth-wrap"><div class="auth"><div class="auth-head"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span><span class="tag">Panel</span></div>' +
       '<div class="auth-card"><span class="ic">' + ic(icono) + '</span><h2>' + titulo + '</h2>' + (texto ? '<p>' + texto + '</p>' : '') + (extra || '') + '</div></div></div>';
   }
-  raiz.addEventListener('click', function (e) { if (e.target.closest('[data-salir]')) sb.auth.signOut(); });
+  raiz.addEventListener('click', function (e) { if (e.target.closest('[data-salir]')) { document.documentElement.style.overflow = ''; sb.auth.signOut(); } });
 
   async function entrar(user) {
     if (E.entrando) return;
@@ -114,22 +114,46 @@
     ['cambios', 'swap', 'Cambios de avería'], ['pagos', 'euro', 'Pagos'], ['tarifa', 'doc', 'Tarifa'], ['piezas', 'wrench', 'Piezas']];
 
   function montarPanel() {
-    raiz.innerHTML = '<div class="pn"><aside class="side"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span>' +
+    // En el móvil: barra arriba con «Menú» y el menú lateral sale desde la izquierda (en el ordenador se ve fijo)
+    raiz.innerHTML = '<div class="pn"><header class="topbar"><button type="button" class="tb-menu" data-menu aria-expanded="false" aria-controls="menu-lateral">' + ic('menu') +
+      '<span>Menú</span><span class="tb-n" id="n-total"></span></button><b class="tb-titulo" id="tb-titulo"></b>' +
+      '<button type="button" class="tb-acc" data-recargar aria-label="Actualizar">' + ic('refresh') + '</button></header>' +
+      '<div class="velo" data-cerrar-menu></div>' +
+      '<aside class="side" id="menu-lateral" aria-label="Menú"><div class="side-top"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span>' +
+      '<button type="button" class="close side-x" data-cerrar-menu aria-label="Cerrar el menú">' + ic('x') + '</button></div>' +
       '<nav class="nav" aria-label="Secciones">' + SECCIONES.map(function (s) {
         return '<button type="button" data-sec="' + s[0] + '">' + ic(s[1]) + '<span>' + s[2] + '</span><span class="n" id="n-' + s[0] + '"></span></button>';
       }).join('') + '</nav><div class="side-foot"><span>' + esc(E.user.email) + '</span><button type="button" data-recargar>' + ic('refresh') + 'Actualizar</button>' +
       '<button type="button" data-salir>' + ic('logout') + 'Cerrar sesión</button></div></aside><main class="main" id="main"></main></div>';
     raiz.querySelector('.nav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-sec]');
-      if (b) { E.sec = b.getAttribute('data-sec'); pintar(); window.scrollTo(0, 0); }
+      if (b) { E.sec = b.getAttribute('data-sec'); menuMovil(false); pintar(); window.scrollTo(0, 0); }
     });
-    raiz.querySelector('[data-recargar]').addEventListener('click', function () { cargar(true); });
+    raiz.querySelector('[data-menu]').addEventListener('click', function () { menuMovil(true); });
+    raiz.querySelectorAll('[data-cerrar-menu]').forEach(function (b) { b.addEventListener('click', function () { menuMovil(false); }); });
+    raiz.querySelectorAll('[data-recargar]').forEach(function (b) { b.addEventListener('click', function () { menuMovil(false); cargar(true); }); });
     raiz.querySelector('#main').addEventListener('click', clicMain);
     raiz.querySelector('#main').addEventListener('change', cambioMain);
     raiz.querySelector('#main').addEventListener('input', buscarPieza);
     pintar();
     cargar();
   }
+
+  // Abre o cierra el menú lateral del móvil (en el ordenador no hace nada: el menú siempre está a la vista)
+  function menuMovil(abrir) {
+    var pn = raiz.querySelector('.pn');
+    if (!pn || pn.classList.contains('menu-abierto') === abrir) return;
+    pn.classList.toggle('menu-abierto', abrir);
+    var boton = raiz.querySelector('[data-menu]');
+    boton.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    document.documentElement.style.overflow = abrir ? 'hidden' : '';
+    if (abrir) setTimeout(function () { (raiz.querySelector('.nav [aria-current="page"]') || raiz.querySelector('.side-x')).focus(); }, 60);
+    else boton.focus();
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menuMovil(false); });
+  var anchoMovil = window.matchMedia('(max-width:860px)');
+  function alCambiarAncho() { if (!anchoMovil.matches) menuMovil(false); }
+  if (anchoMovil.addEventListener) anchoMovil.addEventListener('change', alCambiarAncho); else anchoMovil.addListener(alCambiarAncho);
 
   var cargando = null;
   function cargar(manual) {
@@ -189,9 +213,14 @@
     var m = raiz.querySelector('#main');
     if (!m) return;
     raiz.querySelectorAll('[data-sec]').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-sec') === E.sec ? 'page' : 'false'); });
+    var sec = SECCIONES.find(function (s) { return s[0] === E.sec; });
+    raiz.querySelector('#tb-titulo').textContent = sec ? sec[2] : '';
     if (!E.cargado) { m.innerHTML = '<div class="empty">Cargando…</div>'; return; }
     var n = cuenta();
     ['whatsapp', 'tecnicos', 'cambios', 'pagos'].forEach(function (k) { raiz.querySelector('#n-' + k).textContent = n[k] || ''; });
+    var total = n.whatsapp + n.tecnicos + n.cambios + n.pagos;
+    raiz.querySelector('#n-total').textContent = total ? (total > 99 ? '99+' : total) : '';
+    raiz.querySelector('[data-menu]').setAttribute('aria-label', 'Abrir el menú' + (total ? ' (' + total + ' pendientes)' : ''));
     m.innerHTML = {resumen: vResumen, whatsapp: vWhatsapp, trabajos: vTrabajos, tecnicos: vTecnicos, cambios: vCambios, pagos: vPagos, tarifa: vTarifa, piezas: vPiezas}[E.sec]();
   }
 
@@ -436,7 +465,7 @@
     var h = '<div class="head"><div><h1>Trabajos</h1><p>' + lista.length + ' en esta vista</p></div><button type="button" class="btn btn-green" data-nuevo>' + ic('plus') + 'Nuevo trabajo</button></div>' +
       '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip" data-filtro="' + c[0] + '" aria-pressed="' + (f === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
     if (!lista.length) return h + '<div class="empty">' + ic('list') + '<b>No hay trabajos aquí</b><span>Crea uno con «Nuevo trabajo» cuando te escriba un cliente.</span></div>';
-    return h + '<table class="tbl"><thead><tr><th>#</th><th>Aparato y cliente</th><th class="opt-col">Zona</th><th>Estado</th><th class="opt-col">Técnico</th><th class="num">Precio</th></tr></thead><tbody>' +
+    return h + '<table class="tbl tbl-movil"><thead><tr><th>#</th><th>Aparato y cliente</th><th class="opt-col">Zona</th><th>Estado</th><th class="opt-col">Técnico</th><th class="num">Precio</th></tr></thead><tbody>' +
       lista.map(function (t) {
         var pv = E.privado[t.id] || {}, te = tec(t.tecnico_id), a = P.aparato(t.aparato);
         var cambio = E.cambios.some(function (c) { return c.trabajo_id === t.id && c.estado === 'pendiente'; });

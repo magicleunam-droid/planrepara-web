@@ -26,6 +26,8 @@
 .side-foot{margin-top:auto;display:grid;gap:6px;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,.1);font-size:12.5px;color:#9FB3C8}
 .side-foot button{border:0;background:none;color:#C9D6E3;display:flex;gap:8px;align-items:center;padding:6px 0;font-weight:600}
 .side-foot svg{width:17px;height:17px}
+.side-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.topbar,.velo,.side-x{display:none}
 .main{padding:24px clamp(14px,3vw,36px) 60px;display:grid;gap:16px;align-content:start;max-width:1180px;width:100%}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .head h1{font-size:24px}
@@ -68,19 +70,50 @@ button.kpi:hover{border-color:var(--green)}
 .pz-prov{padding:10px 0;border-top:1px solid var(--line)}
 .pz-prov small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 @media (max-width:860px){
-  .pn{grid-template-columns:1fr}
-  .side{height:auto;position:sticky;z-index:20;flex-direction:row;align-items:center;padding:8px 10px;gap:6px;overflow-x:auto}
-  .side .brand{padding:0 6px 0 0}
-  .side .brand span{display:none}
-  .nav{flex-direction:row}
-  .nav button{padding:8px 10px;font-size:13px}
-  .side-foot{display:none}
+  /* Móvil: barra fija arriba con «Menú» y el menú lateral sale desde la izquierda */
+  .pn{display:block}
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;min-height:58px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;box-shadow:0 2px 10px rgba(2,32,60,.18)}
+  .tb-menu{position:relative;display:inline-flex;align-items:center;gap:8px;border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:9px 13px 9px 11px;font-weight:700;font-size:14.5px;flex:none}
+  .tb-menu svg{width:21px;height:21px}
+  .tb-n{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:999px;font:700 11px/19px var(--body);min-width:19px;padding:0 5px;text-align:center;box-shadow:0 0 0 2px var(--navy)}
+  .tb-n:empty{display:none}
+  .tb-titulo{flex:1;min-width:0;font:700 17px/1.2 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-acc{border:0;background:none;color:#C9D6E3;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;flex:none}
+  .tb-acc svg{width:21px;height:21px}
+  .velo{display:block;position:fixed;inset:0;z-index:45;background:rgba(2,20,38,.5);opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .pn.menu-abierto .velo{opacity:1;pointer-events:auto}
+  .side{position:fixed;top:0;left:0;bottom:0;z-index:46;width:min(280px,84vw);height:100vh;height:100dvh;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));transform:translateX(-105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s linear .28s;box-shadow:12px 0 40px rgba(2,20,38,.35)}
+  .pn.menu-abierto .side{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .side-x{display:grid;background:rgba(255,255,255,.1);color:#fff;width:38px;height:38px}
+  .nav button{padding:12px;font-size:15.5px}
+  .side-foot{font-size:13px}
+  .side-foot span{overflow-wrap:anywhere}
+  .side-foot button{padding:9px 0;font-size:14.5px}
+  .main{padding-top:18px}
   .tbl .opt-col{display:none}
-  .taf-row{grid-template-columns:1fr 1fr}
+  /* Trabajos en el móvil: cada fila es una ficha (n.º · aparato y cliente · precio; el estado debajo) */
+  .tbl-movil,.tbl-movil tbody{display:block}
+  .tbl-movil thead{display:none}
+  .tbl-movil tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"id ap pr" "id es es";column-gap:10px;padding:12px;border-bottom:1px solid var(--line)}
+  .tbl-movil tr:last-child{border-bottom:0}
+  .tbl-movil td{padding:0;border:0}
+  .tbl-movil tbody tr:hover{background:#F7FAFC}
+  .tbl-movil td:nth-child(1){grid-area:id;color:var(--muted);font-size:13px;padding-top:2px}
+  .tbl-movil td:nth-child(1)::before{content:"#"}
+  .tbl-movil td:nth-child(2){grid-area:ap}
+  .tbl-movil td:nth-child(4){grid-area:es;padding-top:6px}
+  .tbl-movil td:nth-child(6){grid-area:pr}
+  /* Tarifa en el móvil: avería a lo ancho, precio y pieza lado a lado, y los botones juntos */
+  .taf-row{grid-template-columns:1fr 1fr;padding-top:12px}
+  .taf-row ~ .taf-row{border-top:1px solid var(--line);margin-top:8px}
+  .taf-row>.field:first-child,.taf-row>.field:nth-child(4),.taf-row>.acciones{grid-column:1/-1}
   .taf-alt{grid-template-columns:1fr 1fr}
   .taf-alt>span{grid-column:1/-1}
   .pz-row{grid-template-columns:1fr 1fr}
   .pz-nom,.pz-donde{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  .side,.pn.menu-abierto .side,.velo{transition:none}
 }
 @media (min-width:900px){
   .sheet{left:auto;right:0;top:0;bottom:0;max-height:none;height:100vh;width:600px;max-width:100%;border-radius:24px 0 0 24px;transform:translateX(105%);margin:0}
@@ -102,7 +135,7 @@ button.kpi:hover{border-color:var(--green)}
 <body>
 <div id="raiz"><div class="loading"><span class="spin" aria-label="Cargando"></span></div></div>
 <script src="../app/supabase.js"></script>
-<script src="../app/comun.js"></script>
-<script src="panel.js"></script>
+<script src="../app/comun.js?v=2"></script>
+<script src="panel.js?v=2"></script>
 </body>
 </html>
