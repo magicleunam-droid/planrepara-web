@@ -217,6 +217,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .nums div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}
 .nums b{display:block;font:800 22px/1.1 var(--display);letter-spacing:-.01em}
 .nums span{font-size:13px;color:var(--on-navy-2)}
+.scr{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative}
+.scr[hidden]{display:none}
+.scr-t{grid-column:1/-1;margin:0;font-size:14.5px;font-weight:700;text-align:center}
+.scr-o{display:grid;gap:3px;align-content:start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}
+.scr-o.og{border-color:rgba(61,212,122,.55)}
+.scr-o b{font:800 22px/1.1 var(--display);letter-spacing:-.01em}
+.scr-o strong{font-size:14px;font-weight:700}
+.scr-o small{font-size:12.5px;color:var(--on-navy-2);line-height:1.4}
 .calc-out .btn{width:100%;position:relative}
 .disclaimer{font-size:12.5px;color:var(--on-navy-2);text-align:center;position:relative}
 .war{position:relative;margin:0;padding:10px 14px;border-radius:12px;background:rgba(255,209,92,.12);border:1px solid rgba(255,209,92,.35);color:#FFE7A8;font-size:14px;line-height:1.45;text-align:center}
@@ -409,6 +417,7 @@ footer a{color:#fff}
 }
 @media (max-width:600px){
   .tiers{grid-template-columns:minmax(0,1fr)}
+  .scr{grid-template-columns:minmax(0,1fr)}
   .plus-perks{gap:12px}
   .pp{padding:18px 16px}
   .pp .big{font-size:27px}
@@ -636,6 +645,11 @@ footer a{color:#fff}
           </div>
           <div class="verdict" id="verdict"><h3></h3><p></p></div>
           <p class="war" id="o-war" hidden><span lang="ca">Té menys de 3 anys? Mira primer si t'ho cobreix la garantia legal (no cobreix cops ni líquids).</span><span lang="es">¿Tiene menos de 3 años? Mira primero si te lo cubre la garantía legal (no cubre golpes ni líquidos).</span></p>
+          <div class="scr" id="o-scr" hidden>
+            <p class="scr-t"><span lang="ca">Pantalla: dues opcions, tu tries</span><span lang="es">Pantalla: dos opciones, tú eliges</span></p>
+            <div class="scr-o"><b id="o-comp">—</b><strong><span lang="ca">Compatible de qualitat</span><span lang="es">Compatible de calidad</span></strong><small><span lang="ca">Bona imatge i més barata. A l'iPhone surt l'avís «Peça desconeguda».</span><span lang="es">Buena imagen y más barata. En el iPhone sale el aviso «Pieza desconocida».</span></small></div>
+            <div class="scr-o og"><b id="o-orig">—</b><strong><span lang="ca">Original de la marca</span><span lang="es">Original de la marca</span></strong><small><span lang="ca">La mateixa que portava de fàbrica, sense avisos.</span><span lang="es">La misma que llevaba de fábrica, sin avisos.</span></small></div>
+          </div>
           <div class="nums">
             <div><b id="o-rep">—</b><span lang="ca">reparació orientativa</span><span lang="es">reparación orientativa</span></div>
             <div><b id="o-new">—</b><span lang="ca">un de nou, aprox.</span><span lang="es">uno nuevo, aprox.</span></div>
@@ -896,19 +910,23 @@ footer a{color:#fff}
   };
 
   // Pantalla del mòbil: el preu depèn de quant va costar el mòbil nou (més fàcil de saber que la "gamma").
+  // Dues opcions sempre: comp = compatible de qualitat (OLED si el mòbil és OLED, mai LCD barata);
+  // orig = original de la marca. Referències (des. 2026): Apple oficial 239-489 € (iPhone 15 Pro 405 €),
+  // Samsung oficial S25 160-230 €, tallers de Barcelona (Reciclatecnología, MovilClinic), OCU.
   const TIERS = [
-    {k: 'baja', name: {ca: 'Menys de 300 €', es: 'Menos de 300 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.', es: 'Por ejemplo: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.'}, min: 60, max: 120, nou: 200},
-    {k: 'media', name: {ca: 'Entre 300 i 700 €', es: 'Entre 300 y 700 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.', es: 'Por ejemplo: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.'}, min: 100, max: 190, nou: 500},
-    {k: 'alta', name: {ca: 'Més de 700 €', es: 'Más de 700 €'}, ex: {ca: 'Per exemple: qualsevol iPhone (menys el SE), Samsung Galaxy S o Z, Google Pixel Pro.', es: 'Por ejemplo: cualquier iPhone (menos el SE), Samsung Galaxy S o Z, Google Pixel Pro.'}, min: 180, max: 380, nou: 1000},
-    {k: 'nose', name: {ca: 'No ho sé', es: 'No lo sé'}, ex: {ca: "Cap problema: envia'ns una foto del mòbil per darrere i t'ho diem.", es: 'No pasa nada: mándanos una foto del móvil por detrás y te lo decimos.'}, min: 60, max: 380, nou: 540}
+    {k: 'baja', name: {ca: 'Menys de 300 €', es: 'Menos de 300 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.', es: 'Por ejemplo: Samsung Galaxy A (A1x o A2x), Xiaomi Redmi, Motorola, Oppo A.'}, comp: [60, 100], orig: [90, 150], nou: 200},
+    {k: 'media', name: {ca: 'Entre 300 i 700 €', es: 'Entre 300 y 700 €'}, ex: {ca: 'Per exemple: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.', es: 'Por ejemplo: Samsung Galaxy A5x, Google Pixel «a», Xiaomi Redmi Note Pro, iPhone SE.'}, comp: [80, 150], orig: [130, 220], nou: 500},
+    {k: 'alta', name: {ca: 'Més de 700 €', es: 'Más de 700 €'}, ex: {ca: 'Per exemple: qualsevol iPhone (menys el SE), Samsung Galaxy S o Z, Google Pixel Pro.', es: 'Por ejemplo: cualquier iPhone (menos el SE), Samsung Galaxy S o Z, Google Pixel Pro.'}, comp: [150, 300], orig: [230, 490], nou: 1000},
+    {k: 'nose', name: {ca: 'No ho sé', es: 'No lo sé'}, ex: {ca: "Cap problema: envia'ns una foto del mòbil per darrere i t'ho diem.", es: 'No pasa nada: mándanos una foto del móvil por detrás y te lo decimos.'}, comp: [60, 300], orig: [90, 490], nou: 540}
   ];
   const tierOf = () => TIERS.find(t => t.k === calc.tier);
-  // Avaria seleccionada, amb el preu de la gamma si és la pantalla del mòbil
+  // Avaria seleccionada, amb el preu de la gamma si és la pantalla del mòbil.
+  // El veredicte es calcula amb l'opció més barata (compatible).
   const curFault = () => {
     const f = CALC[calc.app].faults[calc.fault];
     if (!f.tiers) return f;
     const t = tierOf();
-    return {...f, min: t.min, max: t.max, nou: t.nou};
+    return {...f, min: t.comp[0], max: t.comp[1], nou: t.nou, comp: t.comp, orig: t.orig};
   };
 
   const VERDICT = {
@@ -941,7 +959,9 @@ footer a{color:#fff}
       ca: lc(f.ca) + (t ? ` (va costar ${lc(t.name.ca)})` : ''),
       es: lc(f.es) + (t ? ` (costó ${lc(t.name.es)})` : '')
     };
-    const extra = calc.app === 'mobil'
+    const extra = f.tiers
+      ? {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere. M'agradaria el preu amb pantalla original i amb compatible.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás. Me gustaría el precio con pantalla original y con compatible.'}
+      : calc.app === 'mobil'
       ? {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás.'}
       : {ca: "Us envio un vídeo de l'avaria i una foto de l'etiqueta.", es: 'Os envío un vídeo de la avería y una foto de la etiqueta.'};
     const yrs = calc.age === 0 ? (lang === 'ca' ? "menys d'1 any" : 'menos de 1 año') : `${calc.age} ${lang === 'ca' ? (calc.age === 1 ? 'any' : 'anys') : (calc.age === 1 ? 'año' : 'años')}`;
@@ -1016,7 +1036,13 @@ footer a{color:#fff}
     box.className = 'verdict ' + vd.cls;
     box.querySelector('h3').textContent = vd[lang][0];
     box.querySelector('p').textContent = vd[lang][1];
-    $('#o-rep').textContent = `${r.f.min}–${eur(r.f.max)}`;
+    const scr = !!r.f.orig;
+    $('#o-scr').hidden = !scr;
+    if (scr) {
+      $('#o-comp').textContent = `${r.f.comp[0]}–${eur(r.f.comp[1])}`;
+      $('#o-orig').textContent = `${r.f.orig[0]}–${eur(r.f.orig[1])}`;
+    }
+    $('#o-rep').textContent = scr ? `${lang === 'ca' ? 'des de' : 'desde'} ${eur(r.f.comp[0])}` : `${r.f.min}–${eur(r.f.max)}`;
     $('#o-new').textContent = eur(r.nou);
     $('#o-war').hidden = calc.age >= 3;
     const save = Math.max(0, r.nou - r.mid);
