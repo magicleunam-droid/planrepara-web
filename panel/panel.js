@@ -1,0 +1,1034 @@
+/* Plan Repara · Panel de administración (solo admin, con código del móvil) */
+(function () {
+  'use strict';
+  var P = window.PR, sb = P.sb, esc = P.esc, ic = P.ic, eur = P.eur;
+  var raiz = document.getElementById('raiz');
+  var FICHA = location.origin + '/ficha/#';
+
+  var E = {user: null, perfil: null, aj: null, sec: 'resumen', filtro: 'activos',
+    tecnicos: [], trabajos: [], privado: {}, cambios: [], pagos: [], tarifa: [], entradas: [], waOk: true, filtroWa: 'pendientes', revisiones: [], piezas: [], proveedores: [], pzOk: true, filtroPz: 'lavadora',
+    cargado: false, entrando: false};
+
+  var ESTADOS = {
+    borrador: ['Esperando al cliente', 'amber'], publicado: ['Buscando técnico', ''], asignado: ['Con técnico', 'navy'],
+    terminado: ['Terminado', ''], cobrado: ['Cobrado', 'grey'], cancelado: ['Cancelado', 'grey']
+  };
+
+  // ---------- Sesión y acceso ----------
+  sb.auth.onAuthStateChange(function (ev, ses) {
+    if (ev === 'PASSWORD_RECOVERY') { setTimeout(function () { mostrarAcceso('nueva'); }, 0); return; }
+    if (ev === 'SIGNED_OUT') { E.user = null; E.cargado = false; setTimeout(function () { mostrarAcceso(); }, 0); return; }
+    if (ses && ses.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && !P.recuperacionPendiente()) {
+      if (!E.user || E.user.id !== ses.user.id) setTimeout(function () { entrar(ses.user); }, 0);
+    }
+  });
+  sb.auth.getSession().then(function (r) {
+    if (P.recuperacionPendiente()) mostrarAcceso('nueva');
+    else if (!r.data.session) mostrarAcceso();
+  });
+
+  function mostrarAcceso(modo) {
+    var alta = new URLSearchParams(location.search).has('alta');
+    P.acceso(raiz, {
+      tag: 'Panel', titulo: 'Panel de Plan Repara', texto: 'Acceso solo para el equipo de Plan Repara.',
+      registro: alta, textoRegistro: 'Crear mi cuenta', telefono: false, modo: modo,
+      pie: 'Acceso protegido con contraseña y código en el móvil.',
+      alGuardarClave: function () { sb.auth.getUser().then(function (u) { if (u.data.user) entrar(u.data.user); }); }
+    });
+  }
+
+  function pantalla(icono, titulo, texto, extra) {
+    return '<div class="auth-wrap"><div class="auth"><div class="auth-head"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span><span class="tag">Panel</span></div>' +
+      '<div class="auth-card"><span class="ic">' + ic(icono) + '</span><h2>' + titulo + '</h2>' + (texto ? '<p>' + texto + '</p>' : '') + (extra || '') + '</div></div></div>';
+  }
+  raiz.addEventListener('click', function (e) { if (e.target.closest('[data-salir]')) sb.auth.signOut(); });
+
+  async function entrar(user) {
+    if (E.entrando) return;
+    E.entrando = true; E.user = user;
+    raiz.innerHTML = '<div class="loading"><span class="spin" aria-label="Cargando"></span></div>';
+    try {
+      var r = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+      if (r.error) throw r.error;
+      E.perfil = r.data;
+      if (!E.perfil || E.perfil.rol !== 'admin') {
+        raiz.innerHTML = pantalla('lock', 'Esta cuenta no tiene acceso al panel',
+          'Has entrado como <b>' + esc(user.email) + '</b>. Si eres del equipo de Plan Repara, pide que te den acceso.',
+          '<button type="button" class="btn btn-ghost btn-block" data-salir>' + ic('logout') + 'Cerrar sesión</button>');
+        return;
+      }
+      await segundoPaso();
+    } catch (err) {
+      raiz.innerHTML = pantalla('alert', 'No hemos podido entrar', esc(P.traducir(err)), '<button type="button" class="btn btn-ghost btn-block" data-salir>Cerrar sesión</button>');
+    } finally { E.entrando = false; }
+  }
+
+  async function segundoPaso() {
+    var nivel = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (nivel.error) throw nivel.error;
+    if (nivel.data.currentLevel === 'aal2') return montarPanel();
+    var fs = await sb.auth.mfa.listFactors();
+    if (fs.error) throw fs.error;
+    var verificados = (fs.data.totp || []).filter(function (f) { return f.status === 'verified'; });
+    if (verificados.length) return pedirCodigo(verificados[0].id);
+    // Primera vez: se configura el código en el móvil.
+    var sinTerminar = (fs.data.all || []).filter(function (f) { return f.status !== 'verified'; });
+    for (var i = 0; i < sinTerminar.length; i++) await sb.auth.mfa.unenroll({factorId: sinTerminar[i].id});
+    var alta = await sb.auth.mfa.enroll({factorType: 'totp', friendlyName: 'Plan Repara ' + new Date().toISOString().slice(0, 10)});
+    if (alta.error) throw alta.error;
+    raiz.innerHTML = pantalla('shield', 'Protege tu panel con el móvil',
+      'Además de la contraseña, pediremos un código de 6 cifras que cambia cada 30 segundos. Solo lo tiene tu móvil.',
+      '<ol style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px"><li>Instala una app de códigos: <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> (en iPhone también vale la app <b>Contraseñas</b>).</li>' +
+      '<li>En esa app, pulsa <b>+</b> y escanea este código QR:</li></ol>' +
+      '<div class="qr"><img alt="Código QR para la app de códigos" src="' + esc(alta.data.totp.qr_code) + '"></div>' +
+      '<details><summary class="small" style="cursor:pointer">¿No puedes escanearlo? Escribe esta clave a mano</summary><p style="font:600 14px/1.5 monospace;word-break:break-all;margin-top:6px">' + esc(alta.data.totp.secret) + '</p></details>' +
+      '<form id="f-cod" class="codigo" style="display:grid;gap:12px"><div class="field"><label for="cod">3. Escribe el código de 6 cifras que te muestra la app</label><input id="cod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>' +
+      '<button class="btn btn-green btn-block" type="submit">' + ic('check') + 'Activar y entrar</button></form>' +
+      '<button type="button" class="link" data-salir>Cerrar sesión</button>');
+    enlazarCodigo(alta.data.id);
+  }
+
+  function pedirCodigo(factorId) {
+    raiz.innerHTML = pantalla('shield', 'Código del móvil', 'Abre tu app de códigos y escribe el de <b>Plan Repara</b>.',
+      '<form id="f-cod" class="codigo" style="display:grid;gap:12px"><div class="field"><label for="cod" class="sr">Código de 6 cifras</label><input id="cod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>' +
+      '<button class="btn btn-green btn-block" type="submit">' + ic('lock') + 'Entrar</button></form>' +
+      '<button type="button" class="link" data-salir>Cerrar sesión</button>');
+    enlazarCodigo(factorId);
+  }
+
+  function enlazarCodigo(factorId) {
+    var f = raiz.querySelector('#f-cod'), inp = raiz.querySelector('#cod');
+    setTimeout(function () { inp.focus(); }, 50);
+    inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      P.conBoton(f.querySelector('button'), async function () {
+        var r = await sb.auth.mfa.challengeAndVerify({factorId: factorId, code: inp.value});
+        if (r.error) throw r.error;
+      }).then(montarPanel).catch(function () { inp.select(); });
+    });
+  }
+
+  // ---------- Panel ----------
+  var SECCIONES = [['resumen', 'home', 'Resumen'], ['whatsapp', 'wa', 'WhatsApp'], ['trabajos', 'list', 'Trabajos'], ['tecnicos', 'users', 'Técnicos'],
+    ['cambios', 'swap', 'Cambios de avería'], ['pagos', 'euro', 'Pagos'], ['tarifa', 'doc', 'Tarifa'], ['piezas', 'wrench', 'Piezas']];
+
+  function montarPanel() {
+    raiz.innerHTML = '<div class="pn"><aside class="side"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></span>' +
+      '<nav class="nav" aria-label="Secciones">' + SECCIONES.map(function (s) {
+        return '<button type="button" data-sec="' + s[0] + '">' + ic(s[1]) + '<span>' + s[2] + '</span><span class="n" id="n-' + s[0] + '"></span></button>';
+      }).join('') + '</nav><div class="side-foot"><span>' + esc(E.user.email) + '</span><button type="button" data-recargar>' + ic('refresh') + 'Actualizar</button>' +
+      '<button type="button" data-salir>' + ic('logout') + 'Cerrar sesión</button></div></aside><main class="main" id="main"></main></div>';
+    raiz.querySelector('.nav').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sec]');
+      if (b) { E.sec = b.getAttribute('data-sec'); pintar(); window.scrollTo(0, 0); }
+    });
+    raiz.querySelector('[data-recargar]').addEventListener('click', function () { cargar(true); });
+    raiz.querySelector('#main').addEventListener('click', clicMain);
+    raiz.querySelector('#main').addEventListener('change', cambioMain);
+    raiz.querySelector('#main').addEventListener('input', buscarPieza);
+    pintar();
+    cargar();
+  }
+
+  var cargando = null;
+  function cargar(manual) {
+    if (cargando) return cargando;
+    cargando = (async function () {
+      try {
+        var r = await Promise.all([
+          sb.rpc('admin_lista_tecnicos'),
+          sb.from('trabajos').select('*').order('creado', {ascending: false}).limit(500),
+          sb.from('trabajos_privado').select('*'),
+          sb.from('cambios').select('*').order('id', {ascending: false}).limit(300),
+          sb.from('pagos').select('*').order('creado', {ascending: false}).limit(1000),
+          sb.from('tarifa').select('*').order('aparato').order('precio'),
+          sb.from('ajustes').select('*').maybeSingle(),
+          sb.from('entradas_whatsapp').select('*').order('ultimo_mensaje', {ascending: false}).limit(300),
+          sb.from('revisiones_ia').select('id, creado, origen, coste_usd, acierto, error, entrada_id').gte('creado', inicioDeMes()).order('id', {ascending: false}),
+          sb.from('piezas').select('*').order('nombre'),
+          sb.from('proveedores').select('*').order('nombre')
+        ]);
+        r.slice(0, 7).forEach(function (x) { if (x.error) throw x.error; });
+        // La bandeja de WhatsApp es opcional: si aún no está instalada, el resto del panel funciona igual
+        E.waOk = !r[7].error; E.entradas = r[7].error ? [] : r[7].data;
+        E.revisiones = r[8].error ? [] : r[8].data;
+        // El catálogo de piezas también es opcional (cambio 007)
+        E.pzOk = !r[9].error; E.piezas = r[9].error ? [] : r[9].data; E.proveedores = r[10].error ? [] : r[10].data;
+        E.tecnicos = r[0].data; E.trabajos = r[1].data; E.cambios = r[3].data; E.pagos = r[4].data; E.tarifa = r[5].data;
+        E.privado = {}; r[2].data.forEach(function (x) { E.privado[x.trabajo_id] = x; });
+        E.aj = r[6].data; ['iva', 'servicio', 'comision', 'visita_no_aceptada'].forEach(function (k) { E.aj[k] = Number(E.aj[k]); });
+        E.cargado = true;
+        pintar();
+        if (manual) P.aviso('Actualizado.');
+      } catch (err) {
+        if (/segundo paso|Solo Plan Repara/i.test(err.message || '')) { segundoPaso(); return; }
+        P.aviso(P.traducir(err), true);
+      } finally { cargando = null; }
+    })();
+    return cargando;
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && E.cargado) cargar(); });
+  setInterval(function () { if (!document.hidden && E.cargado && !document.querySelector('.sheet.on')) cargar(); }, 90000);
+
+  function tec(id) { return E.tecnicos.find(function (t) { return t.id === id; }); }
+  function trabajo(id) { return E.trabajos.find(function (t) { return t.id === id; }); }
+  function tarifa(id) { return E.tarifa.find(function (t) { return t.id === id; }); }
+  function entrada(id) { return E.entradas.find(function (x) { return x.id === id; }); }
+  function waPendiente(x) { return x.estado === 'nueva' || x.estado === 'propuesta'; }
+  function cuenta() {
+    return {
+      whatsapp: E.entradas.filter(function (x) { return x.sin_leer && waPendiente(x); }).length,
+      tecnicos: E.tecnicos.filter(function (t) { return t.estado === 'pendiente'; }).length,
+      cambios: E.cambios.filter(function (c) { return c.estado === 'pendiente'; }).length,
+      pagos: E.pagos.filter(function (p) { return p.estado === 'pendiente'; }).length
+    };
+  }
+
+  function pintar() {
+    var m = raiz.querySelector('#main');
+    if (!m) return;
+    raiz.querySelectorAll('[data-sec]').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-sec') === E.sec ? 'page' : 'false'); });
+    if (!E.cargado) { m.innerHTML = '<div class="empty">Cargando…</div>'; return; }
+    var n = cuenta();
+    ['whatsapp', 'tecnicos', 'cambios', 'pagos'].forEach(function (k) { raiz.querySelector('#n-' + k).textContent = n[k] || ''; });
+    m.innerHTML = {resumen: vResumen, whatsapp: vWhatsapp, trabajos: vTrabajos, tecnicos: vTecnicos, cambios: vCambios, pagos: vPagos, tarifa: vTarifa, piezas: vPiezas}[E.sec]();
+  }
+
+  function tagEstado(e) { var x = ESTADOS[e] || [e, 'grey']; return '<span class="tagp ' + x[1] + '">' + x[0] + '</span>'; }
+
+  // ---------- Resumen ----------
+  function vResumen() {
+    var n = cuenta(), T = E.trabajos;
+    var esperando = T.filter(function (t) { return t.estado === 'borrador'; }).length;
+    var buscando = T.filter(function (t) { return t.estado === 'publicado'; }).length;
+    var curso = T.filter(function (t) { return t.estado === 'asignado'; }).length;
+    var sinConf = T.filter(function (t) { return t.estado === 'terminado' && !t.cliente_confirma; }).length;
+    var debes = E.pagos.filter(function (p) { return p.estado === 'pendiente'; }).reduce(function (s, p) { return s + Number(p.importe); }, 0);
+    var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
+    var hechosMes = T.filter(function (t) { return t.terminado && new Date(t.terminado) >= mes; });
+    var facturado = hechosMes.reduce(function (s, t) { return s + Number(t.precio || 0); }, 0);
+    function k(sec, num, txt, alerta) { return '<button type="button" class="kpi' + (alerta && num ? ' alerta' : '') + '" data-ir="' + sec + '"><b>' + num + '</b><span>' + txt + '</span></button>'; }
+    return '<div class="head"><div><h1>Hola, ' + esc((E.perfil.nombre || '').split(' ')[0] || 'admin') + '</h1><p>Esto es lo que necesita tu atención hoy.</p></div>' +
+      '<button type="button" class="btn btn-green" data-nuevo>' + ic('plus') + 'Nuevo trabajo</button></div>' +
+      '<div class="kpis">' + k('whatsapp', E.entradas.filter(waPendiente).length, 'Clientes de WhatsApp por atender', true) + k('tecnicos', n.tecnicos, 'Técnicos por aprobar', true) + k('cambios', n.cambios, 'Cambios de avería por revisar', true) +
+      k('trabajos', esperando, 'Presupuestos esperando al cliente') + k('trabajos', buscando, 'Trabajos buscando técnico', true) +
+      k('trabajos', curso, 'Reparaciones en curso') + k('trabajos', sinConf, 'Terminados sin confirmar') +
+      '<button type="button" class="kpi" data-ir="pagos"><b>' + eur(debes) + '</b><span>Por pagar a técnicos (+ IVA)</span></button>' +
+      '<div class="kpi"><b>' + eur(facturado) + '</b><span>Reparaciones terminadas este mes (' + hechosMes.length + ')</span></div></div>' +
+      '<div class="card"><h3 style="font-size:16px">Cómo funciona</h3><ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">' +
+      '<li>Un cliente te escribe por WhatsApp: el asistente le pregunta aparato, avería, modelo, vídeo y barrio, y te deja en <b>WhatsApp</b> la propuesta de diagnóstico. Ábrelo, revisa y pulsa <b>Crear trabajo</b> (o usa <b>Nuevo trabajo</b> si te llega por otro lado).</li>' +
+      '<li>Envíale el enlace de su ficha por WhatsApp (botón verde). Cuando <b>acepta el precio</b>, el trabajo sale solo a los técnicos de su zona.</li>' +
+      '<li>Si un técnico dice que la avería es otra, te llega a <b>Cambios de avería</b>: pones el precio y se lo mandas al cliente.</li>' +
+      '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>';
+  }
+
+  // ---------- WhatsApp: clientes que escriben ----------
+  var SEGURIDAD = {alta: ['La IA lo ve claro', ''], media: ['Revísalo', 'amber'], baja: ['Dudoso: mira el vídeo', 'red']};
+  // Propuestas del asistente (sin IA): salen de lo que ha elegido el cliente en las listas
+  var SEGURIDAD_REGLAS = {alta: ['Precio de la tabla', ''], media: ['Revisa el vídeo', 'amber'], baja: ['Mira el vídeo y pon el precio', 'red']};
+  var PASOS_BOT = {aparato: 'qué aparato es', sintoma: 'qué le pasa', sintoma_txt: 'que cuente qué le pasa', marca: 'la marca del móvil',
+    modelo: 'el modelo del móvil', variante: 'el modelo del móvil', modelo_txt: 'el modelo del móvil', video: 'el vídeo', barrio: 'el barrio'};
+  // Lo que se sabe mientras el asistente pregunta: «Lavavajillas · Queda agua en el fondo»
+  function resumenBot(x) {
+    var bd = x.bot_datos || {}, t = [];
+    if (bd.aparato) t.push(bd.aparato === 'otro' ? 'Otro aparato' : P.aparato(bd.aparato).n);
+    if (bd.sintoma_es) t.push(bd.sintoma_es);
+    if (bd.modelo_n) t.push(bd.modelo_n);
+    return t.length ? '<span class="small">' + esc(t.join(' · ')) + '</span>' : '<span class="small">—</span>';
+  }
+  function inicioDeMes() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString(); }
+  function dolares(n) { return Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $'; }
+  // Cuánto ha costado ChatGPT este mes y cuántas veces ha acertado
+  function resumenIA() {
+    var rv = E.revisiones;
+    if (!rv.length) return '';
+    var ok = rv.filter(function (x) { return !x.error; }), medidas = ok.filter(function (x) { return x.acierto !== null; });
+    var coste = rv.reduce(function (a, x) { return a + Number(x.coste_usd || 0); }, 0);
+    return '<p class="small" style="margin:0 0 12px"><b>ChatGPT este mes:</b> ' + ok.length + (ok.length === 1 ? ' vídeo revisado' : ' vídeos revisados') +
+      ' · ' + dolares(coste) + ' aprox.' + (medidas.length ? ' · acertó ' + medidas.filter(function (x) { return x.acierto; }).length + ' de ' + medidas.length : '') +
+      (rv.length > ok.length ? ' · ' + (rv.length - ok.length) + (rv.length - ok.length === 1 ? ' no se pudo revisar' : ' no se pudieron revisar') : '') + '</p>';
+  }
+  function botActivo(x) { return !x.humano && x.bot_paso && PASOS_BOT[x.bot_paso]; }
+  function sinAcentos(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  // La zona a partir del barrio o la dirección que ha escrito
+  var BARRIOS = [['Ciutat Vella', ['ciutat vella', 'raval', 'gotic', 'born', 'barceloneta', 'sant pere']], ['Eixample', ['eixample', 'sagrada familia', 'dreta', 'esquerra', 'sant antoni', 'fort pienc']],
+    ['Sants-Montjuïc', ['sants', 'montjuic', 'poble sec', 'hostafrancs', 'marina', 'bordeta']], ['Les Corts', ['corts', 'pedralbes']],
+    ['Sarrià-Sant Gervasi', ['sarria', 'sant gervasi', 'putxet', 'bonanova', 'tres torres', 'vallvidrera', 'galvany']], ['Gràcia', ['gracia', 'vallcarca', 'coll', 'salut', 'camp d en grassot']],
+    ['Horta-Guinardó', ['horta', 'guinardo', 'carmel', 'vall d hebron', 'baix guinardo']], ['Nou Barris', ['nou barris', 'trinitat vella', 'prosperitat', 'verdun', 'roquetes', 'turo de la peira', 'porta']],
+    ['Sant Andreu', ['sant andreu', 'sagrera', 'navas', 'congres', 'bon pastor', 'trinitat nova']], ['Sant Martí', ['sant marti', 'poblenou', 'clot', 'diagonal mar', 'besos', 'maresme', 'vila olimpica', 'provencals']],
+    ["L'Hospitalet", ['hospitalet', 'bellvitge', 'florida', 'collblanc', 'torrassa', 'santa eulalia']], ['Badalona', ['badalona']]];
+  function zonaDe(txt) {
+    var t = ' ' + sinAcentos(txt).replace(/[^a-z0-9]+/g, ' ') + ' ';
+    for (var i = 0; i < BARRIOS.length; i++) {
+      if (P.ZONAS.indexOf(BARRIOS[i][0]) < 0) continue;
+      if (BARRIOS[i][1].some(function (b) { return t.indexOf(' ' + b + ' ') >= 0; })) return BARRIOS[i][0];
+    }
+    return '';
+  }
+  function telBonito(t) { var d = String(t || ''); return d.length === 11 && d.indexOf('34') === 0 ? '+34 ' + d.slice(2, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : '+' + d; }
+  function tagEntrada(x) {
+    if (x.estado === 'convertida') return '<span class="tagp grey">Trabajo #' + x.trabajo_id + '</span>';
+    if (x.estado === 'descartada') return '<span class="tagp grey">Descartada</span>';
+    if (x.propuesta) return '<span class="tagp">Propuesta lista</span>';
+    if (botActivo(x)) return '<span class="tagp grey">El asistente pregunta</span>';
+    if (x.humano) return '<span class="tagp amber">Atiendes tú</span>';
+    return '<span class="tagp amber">Nueva</span>';
+  }
+  function vWhatsapp() {
+    var f = E.filtroWa;
+    var lista = E.entradas.filter(function (x) {
+      if (f === 'pendientes') return waPendiente(x);
+      if (f === 'todas') return true;
+      return x.estado === f;
+    });
+    var chips = [['pendientes', 'Por atender'], ['convertida', 'Con trabajo'], ['descartada', 'Descartadas'], ['todas', 'Todas']];
+    var h = '<div class="head"><div><h1>WhatsApp</h1><p>Los clientes que te escriben, con sus vídeos y la propuesta de diagnóstico</p></div></div>' +
+      '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip" data-filtro-wa="' + c[0] + '" aria-pressed="' + (f === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' + resumenIA();
+    if (!E.waOk) return h + '<div class="empty">' + ic('wa') + '<b>La bandeja de WhatsApp aún no está instalada</b><span>Falta aplicar el cambio 004 en la base de datos.</span></div>';
+    if (!lista.length) return h + '<div class="empty">' + ic('wa') + '<b>' + (f === 'pendientes' ? 'No hay nadie esperando' : 'No hay conversaciones aquí') + '</b><span>Cuando un cliente escriba al WhatsApp de Plan Repara, aparecerá aquí con su vídeo.</span></div>';
+    return h + '<table class="tbl"><thead><tr><th>Cliente</th><th>Estado</th><th class="opt-col">Propuesta</th><th class="num">Último mensaje</th></tr></thead><tbody>' +
+      lista.map(function (x) {
+        var pr = x.propuesta || {}, ap = pr.aparato ? P.aparato(pr.aparato).n : '';
+        return '<tr data-entrada="' + x.id + '"><td><b>' + (x.sin_leer && waPendiente(x) ? '<span class="punto" aria-label="Sin leer"></span>' : '') + esc(x.nombre || telBonito(x.telefono)) + '</b><small>' + esc(telBonito(x.telefono)) + '</small></td>' +
+          '<td>' + tagEntrada(x) + '</td><td class="opt-col">' + (x.propuesta ? esc(ap + (pr.diagnostico ? ' · ' + pr.diagnostico : '')).slice(0, 90) : resumenBot(x)) + '</td>' +
+          '<td class="num">' + P.fecha(x.ultimo_mensaje, true) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  var MSG = {entrada: null, mensajes: []};
+  async function verEntrada(id) {
+    var x = entrada(id);
+    if (!x) return;
+    var pr = x.propuesta, tr = pr && pr.tarifa_id ? tarifa(Number(pr.tarifa_id)) : null;
+    var reglas = pr && pr.origen === 'reglas', conIA = pr && pr.origen === 'ia', SEG = reglas ? SEGURIDAD_REGLAS : SEGURIDAD;
+    var ultimaRev = E.revisiones.filter(function (v) { return v.entrada_id === x.id; })[0];
+    var bd = x.bot_datos || {}, filasBot = [];
+    if (bd.aparato) filasBot.push(['Aparato', bd.aparato === 'otro' ? 'Otro aparato' : P.aparato(bd.aparato).n]);
+    if (bd.sintoma_es || pr && pr.sintoma) filasBot.push(['Qué le pasa', bd.sintoma_es || pr.sintoma]);
+    if (bd.descripcion) filasBot.push(['Lo que cuenta', bd.descripcion]);
+    if (bd.modelo_n || bd.modelo_txt) filasBot.push(['Modelo', bd.modelo_n || bd.modelo_txt]);
+    if (bd.edad != null) filasBot.push(['Años', bd.edad === 0 ? 'Menos de 1' : String(bd.edad)]);
+    if (bd.barrio) filasBot.push(['Barrio', bd.barrio]);
+    if (bd.aparato) filasBot.push(['Vídeo', bd.video ? 'Sí' : bd.foto ? 'Solo foto' : 'Todavía no']);
+    var estadoBot = x.estado === 'convertida' || x.estado === 'descartada' ? '' :
+      x.humano ? '<p class="small"><b>Asistente pausado:</b> atiendes tú. <button type="button" class="linkbtn" data-wa-acc="reactivar">Reactivar el asistente</button></p>' :
+      botActivo(x) ? '<p class="small"><b>El asistente está preguntando ' + PASOS_BOT[x.bot_paso] + '.</b> <button type="button" class="linkbtn" data-wa-acc="pausar">Pausar y atender yo</button></p>' :
+      x.bot_paso === 'final' ? '<p class="small">El asistente ya ha hecho todas las preguntas. Le ha dicho que una persona le manda el precio.</p>' : '';
+    var acc = [];
+    if (x.estado === 'convertida' && x.trabajo_id) acc.push('<button type="button" class="btn btn-green btn-sm" data-ver-trabajo="' + x.trabajo_id + '">Ver el trabajo #' + x.trabajo_id + '</button>');
+    else if (x.estado === 'descartada') acc.push('<button type="button" class="btn btn-ghost btn-sm" data-wa-acc="recuperar">Volver a «por atender»</button>');
+    else {
+      if (pr) acc.push('<button type="button" class="btn btn-green btn-sm" data-wa-acc="usar">' + ic('check') + 'Usar la propuesta y crear el trabajo</button>');
+      acc.push('<button type="button" class="btn btn-ghost btn-sm" data-wa-acc="ia" id="w-ia" hidden>' + ic('wrench') + (conIA ? 'Volver a revisar con ChatGPT' : 'Revisar el vídeo con ChatGPT') + '</button>');
+      acc.push('<button type="button" class="btn ' + (pr ? 'btn-ghost' : 'btn-green') + ' btn-sm" data-wa-acc="crear">' + ic('plus') + (pr ? 'Crear el trabajo sin la propuesta' : 'Crear el trabajo') + '</button>');
+      acc.push('<button type="button" class="btn btn-ghost btn-sm" data-wa-acc="descartar">Descartar</button>');
+    }
+    var s = P.abrirHoja(P.cabeceraHoja(x.nombre || telBonito(x.telefono), 'WhatsApp · ' + telBonito(x.telefono) + ' · desde el ' + P.fecha(x.creado, true)) +
+      '<div>' + tagEntrada(x) + '</div>' +
+      (filasBot.length || estadoBot ? '<div class="blk"><h4>Lo que ha contestado</h4>' + (filasBot.length ? '<dl class="kv">' + filasBot.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' : '') + estadoBot + '</div>' : '') +
+      (pr ? '<div class="blk"><h4>' + (conIA ? 'Propuesta de ChatGPT' : 'Propuesta de diagnóstico') + (reglas ? ' <span class="small">(según lo que ha elegido)</span>' : '') + '</h4>' +
+        '<div class="diag">' + ic('wrench') + '<span><b>' + esc((pr.aparato ? P.aparato(pr.aparato).n : 'Aparato') + (pr.marca_modelo ? ' · ' + pr.marca_modelo : '')) + '</b><br>' + esc(pr.diagnostico || (tr ? tr.diagnostico : '—')) + '</span></div>' +
+        '<p class="small">' + [
+          pr.seguridad && SEG[pr.seguridad] ? '<span class="tagp ' + SEG[pr.seguridad][1] + '">' + SEG[pr.seguridad][0] + '</span>' : '',
+          pr.opciones && pr.opciones.length ? pr.opciones.map(function (o) { return esc(o.opcion) + ': <b>' + eur(o.precio) + '</b>'; }).join(' · ') :
+          tr ? 'Tarifa: <b>' + esc(tr.nombre) + '</b> · ' + eur(tr.precio) + (tr.alt_precio ? ' / ' + eur(tr.alt_precio) : '') : (pr.tarifa_id ? 'La avería propuesta ya no está en la tarifa' : 'Sin avería de la tarifa')
+        ].filter(Boolean).join(' ') + '</p>' +
+        (pr.sonido ? '<p class="small"><b>Lo que se oye:</b> ' + esc(pr.sonido) + '</p>' : '') +
+        (pr.explicacion ? '<p class="small">' + esc(pr.explicacion) + '</p>' : '') +
+        (pr.preguntar ? '<p class="small"><b>Pregúntale:</b> ' + esc(pr.preguntar) + '</p>' : '') + '</div>'
+        : (waPendiente(x) && !botActivo(x) ? '<div class="blk"><p class="small">Todavía no hay propuesta de diagnóstico. Mira el vídeo y crea el trabajo como siempre.</p></div>' : '')) +
+      (ultimaRev && ultimaRev.error ? '<div class="blk"><p class="small"><b>ChatGPT no pudo revisar el vídeo:</b> ' + esc(ultimaRev.error) + '</p></div>' : '') +
+      '<div class="blk"><h4>Conversación</h4><div class="chat" id="w-chat"><p class="small">Cargando mensajes…</p></div>' +
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(x.telefono) + '">' + ic('wa') + 'Contestar en WhatsApp</a></div>' +
+      (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : ''), 'Conversación de WhatsApp');
+    s.setAttribute('data-id', id);
+    s.addEventListener('click', accionEntrada);
+    MSG = {entrada: id, mensajes: []};
+    if (x.sin_leer) sb.from('entradas_whatsapp').update({sin_leer: false}).eq('id', id).then(function (r) { if (!r.error) { x.sin_leer = false; pintar(); } });
+    var r = await sb.from('mensajes_whatsapp').select('*').eq('entrada_id', id).order('creado').order('id');
+    var chat = s.querySelector('#w-chat');
+    if (!chat || MSG.entrada !== id) return;
+    if (r.error) { chat.innerHTML = '<p class="small">No se han podido cargar los mensajes.</p>'; return; }
+    MSG.mensajes = r.data;
+    var bIA = s.querySelector('#w-ia');
+    if (bIA && r.data.some(function (m) { return m.sentido === 'entra' && m.media_path && /^video/.test(m.media_tipo || ''); })) bIA.hidden = false;
+    var urls = await Promise.all(r.data.map(function (m) { return m.media_path ? P.enlaceTemporal('videos', m.media_path) : null; }));
+    if (MSG.entrada !== id) return;
+    chat.innerHTML = r.data.length ? r.data.map(function (m, i) {
+      var u = urls[i], t = m.media_tipo || '', media = '';
+      if (u && /^video/.test(t)) media = '<video src="' + esc(u) + '" controls playsinline preload="metadata"></video>';
+      else if (u && /^image/.test(t)) media = '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Foto que ha mandado el cliente"></a>';
+      else if (u && /^audio/.test(t)) media = '<audio src="' + esc(u) + '" controls preload="none"></audio>';
+      else if (u) media = '<a href="' + esc(u) + '" target="_blank" rel="noopener">Abrir el archivo</a>';
+      else if (['video', 'image', 'audio', 'document'].indexOf(m.tipo) >= 0) media = '<span class="small">(' + ({video: 'vídeo', image: 'foto', audio: 'audio', document: 'archivo'})[m.tipo] + ' que no se ha podido guardar)</span>';
+      return '<div class="msg ' + m.sentido + '">' + media + (m.texto ? '<span>' + esc(m.texto) + '</span>' : '') + '<small>' + (m.sentido === 'sale' ? 'Plan Repara · ' : '') + P.fecha(m.creado, true) + '</small></div>';
+    }).join('') : '<p class="small">Sin mensajes.</p>';
+  }
+
+  // Lo que ha mandado el cliente, listo para el formulario del trabajo
+  function datosDeEntrada(x, conPropuesta) {
+    var ent = MSG.entrada === x.id ? MSG.mensajes.filter(function (m) { return m.sentido === 'entra'; }) : [];
+    var textos = ent.filter(function (m) { return m.texto && m.tipo !== 'location' && m.tipo !== 'interactive'; }).map(function (m) { return m.texto; });
+    var bd = x.bot_datos || {}, barrio = bd.barrio && bd.barrio !== 'Ubicación en el mapa' ? bd.barrio : '';
+    // El barrio y el modelo ya van en su sitio: no se repiten en «lo que cuenta el cliente»
+    textos = textos.filter(function (t) { return t !== bd.barrio && t !== bd.modelo_txt; });
+    var ubic = ent.filter(function (m) { return m.tipo === 'location' && m.texto; }).pop();
+    var vid = ent.filter(function (m) { return m.media_path && /^video/.test(m.media_tipo || ''); }).pop() ||
+      ent.filter(function (m) { return m.media_path && /^image/.test(m.media_tipo || ''); }).pop();
+    var pr = conPropuesta ? (x.propuesta || {}) : {};
+    var direccion = ubic ? ubic.texto.replace(/^Ubicación:\s*/, '').replace(/\s*\(-?[\d.]+, -?[\d.]+\).*$/, '').trim() : '';
+    if (bd.sintoma_es || pr.sintoma) textos.unshift((bd.sintoma_es || pr.sintoma) + '.');
+    if (bd.descripcion && textos.indexOf(bd.descripcion) < 0) textos.push(bd.descripcion);
+    return {
+      entrada_id: x.id, nombre: x.nombre || '', telefono: telBonito(x.telefono), direccion: direccion,
+      descripcion: textos.join('\n').slice(0, 1000), video_path: vid ? vid.media_path : null,
+      aparato: pr.aparato || bd.aparato && bd.aparato !== 'otro' && bd.aparato || '', marca_modelo: pr.marca_modelo || bd.modelo_n || '',
+      tarifa_id: pr.tarifa_id || null, diagnostico: pr.diagnostico || '', opciones: pr.opciones || null,
+      ia_revision: x.propuesta && x.propuesta.revision_id || null, ia_tarifa: x.propuesta && x.propuesta.tarifa_id || null,
+      edad: bd.edad == null ? null : bd.edad, barrio: barrio && barrio !== direccion ? barrio.slice(0, 80) : '', zona: zonaDe(barrio + ' ' + direccion)
+    };
+  }
+
+  async function accionEntrada(e) {
+    var s = e.currentTarget, id = Number(s.getAttribute('data-id')), x = entrada(id);
+    var vt = e.target.closest('[data-ver-trabajo]');
+    if (vt) { verTrabajo(Number(vt.getAttribute('data-ver-trabajo'))); return; }
+    var b = e.target.closest('[data-wa-acc]');
+    if (!b || !x) return;
+    var acc = b.getAttribute('data-wa-acc');
+    if (acc === 'usar' || acc === 'crear') { formTrabajo(null, datosDeEntrada(x, acc === 'usar')); return; }
+    if (acc === 'ia') {
+      P.conBoton(b, async function () {
+        P.aviso('ChatGPT está mirando el vídeo. Tarda hasta un minuto…');
+        var res = await sb.functions.invoke('whatsapp/revisar', {body: {entrada_id: id}});
+        if (res.error) {
+          var msg = 'La revisión con ChatGPT todavía no está conectada (falta publicar la función de WhatsApp en Supabase).';
+          try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
+          throw new Error(msg);
+        }
+      }).then(function () { P.aviso('ChatGPT ha revisado el vídeo.'); return cargar(); }).then(function () { verEntrada(id); }).catch(function () {});
+      return;
+    }
+    if (acc === 'pausar' || acc === 'reactivar') {
+      P.conBoton(b, async function () {
+        var r = await sb.from('entradas_whatsapp').update({humano: acc === 'pausar'}).eq('id', id);
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso(acc === 'pausar' ? 'Asistente pausado: ahora contestas tú.' : 'El asistente vuelve a contestar.'); return cargar(); }).then(function () { verEntrada(id); }).catch(function () {});
+      return;
+    }
+    if (acc === 'descartar' && !window.confirm('¿Descartar esta conversación? Si vuelve a escribir, se abrirá otra.')) return;
+    P.conBoton(b, async function () {
+      var r = await sb.from('entradas_whatsapp').update({estado: acc === 'recuperar' ? (x.propuesta ? 'propuesta' : 'nueva') : 'descartada', sin_leer: false}).eq('id', id);
+      if (r.error) throw r.error;
+    }).then(function () { P.aviso(acc === 'recuperar' ? 'Vuelve a estar por atender.' : 'Descartada.'); return cargar(); }).then(function () { verEntrada(id); }).catch(function () {});
+  }
+
+  // ---------- Trabajos ----------
+  function vTrabajos() {
+    var f = E.filtro;
+    var lista = E.trabajos.filter(function (t) {
+      if (f === 'activos') return ['borrador', 'publicado', 'asignado'].indexOf(t.estado) >= 0 || (t.estado === 'terminado' && !t.cliente_confirma);
+      if (f === 'todos') return true;
+      return t.estado === f;
+    });
+    var chips = [['activos', 'Activos'], ['borrador', 'Esperando al cliente'], ['publicado', 'Buscando técnico'], ['asignado', 'Con técnico'], ['terminado', 'Terminados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
+    var h = '<div class="head"><div><h1>Trabajos</h1><p>' + lista.length + ' en esta vista</p></div><button type="button" class="btn btn-green" data-nuevo>' + ic('plus') + 'Nuevo trabajo</button></div>' +
+      '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip" data-filtro="' + c[0] + '" aria-pressed="' + (f === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
+    if (!lista.length) return h + '<div class="empty">' + ic('list') + '<b>No hay trabajos aquí</b><span>Crea uno con «Nuevo trabajo» cuando te escriba un cliente.</span></div>';
+    return h + '<table class="tbl"><thead><tr><th>#</th><th>Aparato y cliente</th><th class="opt-col">Zona</th><th>Estado</th><th class="opt-col">Técnico</th><th class="num">Precio</th></tr></thead><tbody>' +
+      lista.map(function (t) {
+        var pv = E.privado[t.id] || {}, te = tec(t.tecnico_id), a = P.aparato(t.aparato);
+        var cambio = E.cambios.some(function (c) { return c.trabajo_id === t.id && c.estado === 'pendiente'; });
+        return '<tr data-trabajo="' + t.id + '"><td>' + t.id + '</td><td><b>' + esc(a.n) + (t.marca_modelo ? ' · ' + esc(t.marca_modelo) : '') + '</b><small>' + esc(pv.nombre || 'Sin datos del cliente') + ' · ' + P.fecha(t.creado) + '</small></td>' +
+          '<td class="opt-col">' + esc(t.zona) + '</td><td>' + tagEstado(t.estado) + (cambio ? ' <span class="tagp red">Cambio</span>' : '') + (t.estado === 'terminado' && t.cliente_confirma ? ' <span class="tagp">Confirmado</span>' : '') + '</td>' +
+          '<td class="opt-col">' + esc(te ? te.nombre : '—') + '</td><td class="num"><b>' + eur(t.precio) + '</b>' + (eligiendo(t) ? '<small>o ' + eur(t.alt_precio) + '</small>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  // ¿Tiene dos opciones y el cliente aún no ha elegido?
+  function eligiendo(t) { return !!(t.alt_precio && !t.presupuesto_aceptado); }
+
+  function textoWhatsApp(t, pv, tipo) {
+    var nombre = (pv.nombre || '').split(' ')[0];
+    var enlace = FICHA + t.token_ficha;
+    if (tipo === 'cambio') return 'Hola ' + nombre + ', el técnico ha encontrado una avería distinta en tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Aquí tienes el nuevo precio cerrado para que decidas: ' + enlace;
+    if (eligiendo(t)) return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Tienes dos opciones con precio cerrado y 12 meses de garantía: ' + t.opcion.toLowerCase() + ' (' + eur(t.precio) + ')' + (/^h?o/i.test(t.alt_opcion) ? ' u ' : ' o ') + t.alt_opcion.toLowerCase() + ' (' + eur(t.alt_precio) + '). Puedes elegir aquí: ' + enlace;
+    return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' con el precio cerrado y 12 meses de garantía. Puedes verlo y aceptarlo aquí: ' + enlace;
+  }
+  function botonesFicha(t, pv, tipo) {
+    var enlace = FICHA + t.token_ficha;
+    return '<div class="linkbox"><code>' + esc(enlace) + '</code><button type="button" class="btn btn-ghost btn-sm" data-copiar="' + esc(enlace) + '">' + ic('copy') + 'Copiar</button></div>' +
+      (pv.telefono ? '<a class="btn btn-green btn-block" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(textoWhatsApp(t, pv, tipo)) + '">' + ic('wa') + 'Enviárselo por WhatsApp</a>' : '');
+  }
+
+  async function verTrabajo(id) {
+    var t = trabajo(id);
+    if (!t) return;
+    var pv = E.privado[id] || {}, te = tec(t.tecnico_id), a = P.aparato(t.aparato);
+    var cambios = E.cambios.filter(function (c) { return c.trabajo_id === id; });
+    var acc = [];
+    if (t.estado === 'borrador' && eligiendo(t)) acc.push('<button type="button" class="btn btn-green btn-sm" data-acc="publicar">' + ic('share') + 'Eligió la opción 1: publicar</button>', '<button type="button" class="btn btn-green btn-sm" data-acc="publicar-alt">' + ic('share') + 'Eligió la opción 2: publicar</button>', '<button type="button" class="btn btn-ghost btn-sm" data-acc="editar">Editar</button>');
+    else if (t.estado === 'borrador') acc.push('<button type="button" class="btn btn-green btn-sm" data-acc="publicar">' + ic('share') + 'El cliente ya aceptó: publicar</button>', '<button type="button" class="btn btn-ghost btn-sm" data-acc="editar">Editar</button>');
+    if (t.estado === 'publicado') acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="despublicar">Volver a «esperando al cliente»</button>');
+    if (t.estado === 'asignado') acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="reasignar">Quitar al técnico y volver a publicar</button>');
+    if (t.estado === 'terminado' && !t.cliente_confirma) acc.push('<button type="button" class="btn btn-green btn-sm" data-acc="confirmar">El cliente confirmó por teléfono</button>');
+    if (['borrador', 'publicado', 'asignado'].indexOf(t.estado) >= 0) acc.push('<button type="button" class="btn btn-red btn-sm" data-acc="cancelar">Cancelar el trabajo</button>');
+    var s = P.abrirHoja(P.cabeceraHoja('#' + t.id + ' · ' + a.n + (t.marca_modelo ? ' · ' + t.marca_modelo : ''), 'Creado el ' + P.fecha(t.creado, true)) +
+      '<div>' + tagEstado(t.estado) + (t.presupuesto_aceptado ? ' <span class="tagp">Precio aceptado ' + P.fecha(t.presupuesto_aceptado) + '</span>' : '') + '</div>' +
+      '<div class="blk"><h4>Cliente</h4><dl class="kv"><dt>Nombre</dt><dd>' + esc(pv.nombre || '—') + '</dd><dt>Teléfono</dt><dd>' + (pv.telefono ? '<a href="https://wa.me/' + P.waNumero(pv.telefono) + '" target="_blank" rel="noopener">' + esc(pv.telefono) + '</a>' : '—') + '</dd>' +
+      '<dt>Dirección</dt><dd>' + (pv.direccion ? '<a href="' + P.mapa(pv.direccion) + '" target="_blank" rel="noopener">' + esc(pv.direccion) + '</a>' : '—') + '</dd>' + (pv.notas ? '<dt>Notas</dt><dd>' + esc(pv.notas) + '</dd>' : '') +
+      '<dt>Zona</dt><dd>' + esc(t.zona) + (t.barrio ? ' · ' + esc(t.barrio) : '') + '</dd><dt>Cuándo</dt><dd>' + esc(t.franja || '—') + '</dd></dl></div>' +
+      '<div id="t-video"></div>' +
+      (t.descripcion_cliente ? '<div class="blk"><h4>Lo que cuenta el cliente</h4><p class="quote">' + esc(t.descripcion_cliente) + '</p></div>' : '') +
+      '<div class="blk"><h4>Diagnóstico y precio</h4><div class="diag">' + ic('wrench') + '<span>' + esc(t.diagnostico || '—') + '</span></div>' +
+      (eligiendo(t)
+        ? [[t.opcion, t.precio, t.pieza_txt, t.pieza_coste], [t.alt_opcion, t.alt_precio, t.alt_pieza_txt, t.alt_pieza_coste]].map(function (o, i) {
+            return '<div class="money"><div><small>Opción ' + (i + 1) + ' · ' + esc(o[0]) + '</small><b>' + eur(o[1]) + '</b></div><div class="you"><small>Cobra el técnico (+ IVA)</small><b>' + eur(P.cobroTecnico(Number(o[1]), E.aj)) + '</b></div></div>' +
+              '<p class="small">' + esc(o[2] || '') + (Number(o[3]) ? ' (~' + eur(o[3]) + ')' : '') + '</p>';
+          }).join('') + '<p class="small"><b>El cliente elige en su ficha.</b>' + (t.tiempo ? ' · ' + esc(t.tiempo) : '') + '</p></div>'
+        : '<div class="money"><div><small>Precio cerrado (IVA incl.)</small><b>' + eur(t.precio) + '</b></div><div class="you"><small>Cobra el técnico (+ IVA)</small><b>' + eur(P.cobroTecnico(Number(t.precio), E.aj)) + '</b></div></div>' +
+          '<p class="small">' + [
+            t.opcion ? '<b>Eligió: ' + esc(t.opcion) + '</b>' + (t.alt_precio ? ' (no la de ' + eur(t.alt_precio) + ')' : '') : '',
+            t.pieza_txt ? esc(t.pieza_txt) + (Number(t.pieza_coste) ? ' (~' + eur(t.pieza_coste) + ')' : '') : '',
+            t.tiempo ? esc(t.tiempo) : ''
+          ].filter(Boolean).join(' · ') + '</p></div>') +
+      '<div class="blk"><h4>Técnico</h4><p>' + (te ? '<b>' + esc(te.nombre) + '</b> · <a href="https://wa.me/' + P.waNumero(te.telefono) + '" target="_blank" rel="noopener">' + esc(te.telefono || '') + '</a>' : 'Sin técnico todavía') + '</p>' +
+      (t.foto_final_path ? '<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_final_path) + '">' + ic('camera') + 'Ver la foto final</button>' : '') + '</div>' +
+      (cambios.length ? '<div class="blk"><h4>Cambios de avería</h4>' + cambios.map(function (c) {
+        var tr = tarifa(c.tarifa_id);
+        return '<p class="small"><b>' + P.fecha(c.creado, true) + '</b> · ' + (c.momento === 'antes' ? 'antes de aceptar' : 'en la visita') + ' · ' + esc(tr ? tr.nombre : (c.nota || 'otra')) + ' · ' + esc(c.estado.replace('_', ' ')) + (c.precio_nuevo ? ' · ' + eur(c.precio_nuevo) : '') + '</p>';
+      }).join('') + '</div>' : '') +
+      '<div class="blk"><h4>Ficha del cliente</h4>' + botonesFicha(t, pv, 'ficha') + '</div>' +
+      (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : ''), 'Trabajo #' + t.id);
+    s.addEventListener('click', accionTrabajo);
+    s.setAttribute('data-id', id);
+    if (t.video_path) {
+      var url = await P.enlaceTemporal('videos', t.video_path);
+      var cont = s.querySelector('#t-video');
+      if (cont && url) cont.innerHTML = P.esVideo(t.video_path) ? '<video class="vid" src="' + esc(url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + esc(url) + '" alt="Foto del aparato" style="width:100%;border-radius:16px">';
+    }
+  }
+
+  async function accionTrabajo(e) {
+    var s = e.currentTarget;
+    var c = e.target.closest('[data-copiar]');
+    if (c) { copiar(c.getAttribute('data-copiar')); return; }
+    var f = e.target.closest('[data-foto]');
+    if (f) { var u = await P.enlaceTemporal('pruebas', f.getAttribute('data-foto')); if (u) window.open(u, '_blank', 'noopener'); return; }
+    var b = e.target.closest('[data-acc]');
+    if (!b) return;
+    var id = Number(s.getAttribute('data-id')), t = trabajo(id), acc = b.getAttribute('data-acc');
+    if (acc === 'editar') { formTrabajo(t); return; }
+    var ahora = new Date().toISOString(), cambios = null, pregunta = null;
+    if (acc === 'publicar') cambios = {estado: 'publicado', publicado: ahora, presupuesto_aceptado: t.presupuesto_aceptado || ahora};
+    // Eligió la opción 2: pasa a ser el precio del trabajo y la opción 1 queda guardada aparte
+    if (acc === 'publicar-alt') cambios = {estado: 'publicado', publicado: ahora, presupuesto_aceptado: ahora,
+      precio: t.alt_precio, opcion: t.alt_opcion, pieza_txt: t.alt_pieza_txt, pieza_coste: t.alt_pieza_coste,
+      alt_precio: t.precio, alt_opcion: t.opcion, alt_pieza_txt: t.pieza_txt, alt_pieza_coste: t.pieza_coste};
+    if (acc === 'despublicar') cambios = {estado: 'borrador'};
+    if (acc === 'reasignar') { cambios = {estado: 'publicado', tecnico_id: null, asignado: null, publicado: ahora}; pregunta = 'El técnico dejará de ver este trabajo y volverá a salir a los técnicos de la zona. ¿Seguimos?'; }
+    if (acc === 'confirmar') cambios = {cliente_confirma: ahora};
+    if (acc === 'cancelar') { cambios = {estado: 'cancelado'}; pregunta = '¿Cancelar este trabajo? El cliente verá la ficha como cerrada.'; }
+    if (!cambios || (pregunta && !window.confirm(pregunta))) return;
+    P.conBoton(b, async function () {
+      var r = await sb.from('trabajos').update(cambios).eq('id', id);
+      if (r.error) throw r.error;
+    }).then(function () { P.aviso('Hecho.'); return cargar(); }).then(function () { verTrabajo(id); }).catch(function () {});
+  }
+
+  function copiar(txt) {
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { P.aviso('Enlace copiado.'); })
+      .catch(function () { window.prompt('Copia el enlace:', txt); });
+  }
+
+  // Nuevo trabajo / editar
+  // pre: datos de una conversación de WhatsApp (nombre, teléfono, vídeo, propuesta...)
+  function formTrabajo(t, pre) {
+    var ed = !!t, pv = t ? (E.privado[t.id] || {}) : {};
+    pre = ed ? null : pre;
+    if (pre) {
+      pv = {nombre: pre.nombre, telefono: pre.telefono, direccion: pre.direccion};
+      t = {aparato: pre.aparato, marca_modelo: pre.marca_modelo, descripcion_cliente: pre.descripcion, diagnostico: pre.diagnostico,
+        edad: pre.edad, barrio: pre.barrio, zona: pre.zona};
+    }
+    t = t || {};
+    var leerVideo = null;
+    var s = P.abrirHoja(P.cabeceraHoja(ed ? 'Editar el trabajo #' + t.id : 'Nuevo trabajo', ed ? '' : (pre ? 'Relleno con lo que ha mandado por WhatsApp: revisa y completa' : 'Con los datos que te ha mandado el cliente por WhatsApp')) +
+      '<form id="f-trabajo" style="display:grid;gap:14px">' +
+      '<div class="blk"><h4>Cliente</h4></div>' +
+      '<div class="grid2"><div class="field"><label for="n-nombre">Nombre</label><input id="n-nombre" required maxlength="120" value="' + esc(pv.nombre || '') + '"></div>' +
+      '<div class="field"><label for="n-tel">Teléfono</label><input id="n-tel" type="tel" required maxlength="20" value="' + esc(pv.telefono || '') + '"></div></div>' +
+      '<div class="field"><label for="n-dir">Dirección completa</label><input id="n-dir" required maxlength="200" placeholder="Calle, número, piso, puerta y código postal" value="' + esc(pv.direccion || '') + '"></div>' +
+      '<div class="grid2"><div class="field"><label for="n-zona">Zona</label><select id="n-zona" required><option value="">Elige…</option>' + P.ZONAS.map(function (z) { return '<option' + (t.zona === z ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="n-barrio">Barrio <span class="small">(opcional)</span></label><input id="n-barrio" maxlength="80" value="' + esc(t.barrio || '') + '"></div></div>' +
+      '<div class="field"><label for="n-franja">Cuándo le va bien</label><input id="n-franja" maxlength="80" list="franjas" placeholder="Ej.: Mañana, de 10 a 12 h" value="' + esc(t.franja || '') + '">' +
+      '<datalist id="franjas"><option>Hoy por la tarde</option><option>Mañana, de 9 a 11 h</option><option>Mañana, de 10 a 12 h</option><option>Mañana por la tarde</option><option>Esta semana, por las mañanas</option><option>Esta semana, por las tardes</option></datalist></div>' +
+      '<div class="field"><label for="n-notas">Notas para el técnico <span class="small">(opcional)</span></label><input id="n-notas" maxlength="300" placeholder="Portal, timbre, horario, animales…" value="' + esc(pv.notas || '') + '"></div>' +
+      '<div class="blk"><h4>Aparato y avería</h4></div>' +
+      '<div class="grid2"><div class="field"><label for="n-ap">Aparato</label><select id="n-ap" required><option value="">Elige…</option>' + Object.keys(P.APARATOS).map(function (k) { return '<option value="' + k + '"' + (t.aparato === k ? ' selected' : '') + '>' + P.APARATOS[k].n + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="n-mm">Marca y modelo</label><input id="n-mm" maxlength="80" value="' + esc(t.marca_modelo || '') + '"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="n-edad">Años del aparato</label><input id="n-edad" type="number" min="0" max="40" value="' + esc(t.edad == null ? '' : t.edad) + '"></div>' +
+      '<div class="field"><span class="lab">Vídeo o foto</span><div id="n-video"></div>' + (t.video_path ? '<span class="hint">Ya tiene un vídeo. Si subes otro, se sustituye.</span>' : pre && pre.video_path ? '<span class="hint">Se usará el que mandó por WhatsApp. Si subes otro, se sustituye.</span>' : '') + '</div></div>' +
+      '<div class="field"><label for="n-desc">Lo que cuenta el cliente</label><textarea id="n-desc" maxlength="1000">' + esc(t.descripcion_cliente || '') + '</textarea></div>' +
+      '<div class="field"><label for="n-tarifa">Avería de la tarifa</label><select id="n-tarifa"><option value="">Elige el aparato primero…</option></select><span class="hint">Rellena el diagnóstico y el precio. Puedes cambiarlos después.</span></div>' +
+      '<div class="field"><label for="n-diag">Diagnóstico (lo verán el cliente y el técnico)</label><textarea id="n-diag" required maxlength="600">' + esc(t.diagnostico || '') + '</textarea></div>' +
+      '<label class="check"><input type="checkbox" id="n-dos"' + (t.alt_precio ? ' checked' : '') + '><span><b>Dar a elegir entre dos opciones</b>, por ejemplo pantalla compatible de calidad u original de la marca. El cliente elige en su ficha.</span></label>' +
+      '<div class="field" id="n-op-w"><label for="n-op">Nombre de la opción 1</label><input id="n-op" maxlength="80" placeholder="Ej.: Pantalla compatible de calidad" value="' + esc(t.opcion || '') + '"></div>' +
+      '<div class="grid2"><div class="field"><label for="n-precio" id="n-precio-l">Precio cerrado al cliente (IVA incl.)</label><input id="n-precio" type="number" step="0.01" min="1" required value="' + esc(t.precio || '') + '"><span class="hint" id="n-cobra"></span></div>' +
+      '<div class="field"><label for="n-tiempo">Tiempo estimado</label><input id="n-tiempo" maxlength="40" value="' + esc(t.tiempo || '') + '"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="n-pieza" id="n-pieza-l">Pieza</label><input id="n-pieza" maxlength="120" value="' + esc(t.pieza_txt || '') + '"></div>' +
+      '<div class="field"><label for="n-pcoste">Coste de la pieza (aprox.)</label><input id="n-pcoste" type="number" step="0.01" min="0" value="' + esc(t.pieza_coste || 0) + '"></div></div>' +
+      '<div id="n-alt" style="display:grid;gap:14px"><div class="blk"><h4>Opción 2</h4></div>' +
+      '<div class="field"><label for="n-aop">Nombre de la opción 2</label><input id="n-aop" maxlength="80" placeholder="Ej.: Pantalla original de la marca" value="' + esc(t.alt_opcion || '') + '"></div>' +
+      '<div class="grid2"><div class="field"><label for="n-aprecio">Precio de la opción 2 (IVA incl.)</label><input id="n-aprecio" type="number" step="0.01" min="1" value="' + esc(t.alt_precio || '') + '"><span class="hint" id="n-acobra"></span></div>' +
+      '<div class="field"><label for="n-apieza">Pieza de la opción 2</label><input id="n-apieza" maxlength="120" value="' + esc(t.alt_pieza_txt || '') + '"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="n-apcoste">Coste de la pieza 2 (aprox.)</label><input id="n-apcoste" type="number" step="0.01" min="0" value="' + esc(t.alt_pieza_coste || 0) + '"></div><div></div></div></div>' +
+      '<div class="acciones"><button type="submit" class="btn btn-green" data-modo="borrador">' + ic('share') + (ed ? 'Guardar' : 'Guardar y enviar el precio al cliente') + '</button>' +
+      (ed ? '' : '<button type="submit" class="btn btn-ghost" data-modo="publicar">Ya lo aceptó: publicar a técnicos</button>') + '</div></form>', ed ? 'Editar trabajo' : 'Nuevo trabajo');
+    leerVideo = P.campoArchivo(s.querySelector('#n-video'), {texto: 'Subir vídeo o foto'});
+    var ap = s.querySelector('#n-ap'), sel = s.querySelector('#n-tarifa'), precio = s.querySelector('#n-precio');
+    var dosOp = s.querySelector('#n-dos'), aprecio = s.querySelector('#n-aprecio');
+    function rellenarTarifa() {
+      var lista = E.tarifa.filter(function (x) { return x.aparato === ap.value && x.activa; });
+      sel.innerHTML = '<option value="">' + (ap.value ? (lista.length ? 'Elige la avería…' : 'No hay averías de este aparato en la tarifa') : 'Elige el aparato primero…') + '</option>' +
+        lista.map(function (x) { return '<option value="' + x.id + '">' + esc(x.nombre) + ' — ' + eur(x.precio) + (x.alt_precio ? ' / ' + eur(x.alt_precio) : '') + '</option>'; }).join('');
+    }
+    function cobra() {
+      var v = Number(precio.value), va = Number(aprecio.value);
+      s.querySelector('#n-cobra').textContent = v ? 'El técnico cobra ' + eur(P.cobroTecnico(v, E.aj)) + ' + IVA' : '';
+      s.querySelector('#n-acobra').textContent = va ? 'El técnico cobra ' + eur(P.cobroTecnico(va, E.aj)) + ' + IVA' : '';
+    }
+    // Una opción o dos: enseña los campos de la opción 2 y los hace obligatorios
+    function verDos() {
+      var on = dosOp.checked;
+      s.querySelector('#n-op-w').style.display = on ? '' : 'none';
+      s.querySelector('#n-alt').style.display = on ? 'grid' : 'none';
+      ['n-op', 'n-aop', 'n-aprecio'].forEach(function (id) { s.querySelector('#' + id).required = on; });
+      s.querySelector('#n-precio-l').textContent = on ? 'Precio de la opción 1 (IVA incl.)' : 'Precio cerrado al cliente (IVA incl.)';
+      s.querySelector('#n-pieza-l').textContent = on ? 'Pieza de la opción 1' : 'Pieza';
+    }
+    ap.addEventListener('change', rellenarTarifa);
+    sel.addEventListener('change', function () {
+      var x = tarifa(Number(sel.value));
+      if (!x) return;
+      s.querySelector('#n-diag').value = x.diagnostico; precio.value = x.precio; s.querySelector('#n-tiempo').value = x.tiempo || '';
+      s.querySelector('#n-pieza').value = x.pieza_txt || ''; s.querySelector('#n-pcoste').value = x.pieza_coste || 0;
+      dosOp.checked = !!x.alt_precio;
+      s.querySelector('#n-op').value = x.opcion || '';
+      s.querySelector('#n-aop').value = x.alt_opcion || ''; aprecio.value = x.alt_precio || '';
+      s.querySelector('#n-apieza').value = x.alt_pieza_txt || ''; s.querySelector('#n-apcoste').value = x.alt_pieza_coste || 0;
+      verDos(); cobra();
+    });
+    precio.addEventListener('input', cobra);
+    aprecio.addEventListener('input', cobra);
+    dosOp.addEventListener('change', verDos);
+    rellenarTarifa(); verDos(); cobra();
+    // Propuesta de diagnóstico: elige la avería de la tarifa como si la hubieras elegido tú
+    if (pre && pre.tarifa_id && tarifa(Number(pre.tarifa_id))) {
+      sel.value = String(pre.tarifa_id);
+      sel.dispatchEvent(new Event('change'));
+      if (pre.diagnostico) s.querySelector('#n-diag').value = pre.diagnostico;
+    }
+    // Móviles: el precio sale de la tabla de modelos (una opción o dos)
+    if (pre && pre.opciones && pre.opciones.length) {
+      var o1 = pre.opciones[0], o2 = pre.opciones[1];
+      if (pre.diagnostico) s.querySelector('#n-diag').value = pre.diagnostico;
+      dosOp.checked = !!o2;
+      s.querySelector('#n-op').value = o2 ? o1.opcion : '';
+      precio.value = o1.precio; s.querySelector('#n-pieza').value = o1.pieza || '';
+      s.querySelector('#n-aop').value = o2 ? o2.opcion : ''; aprecio.value = o2 ? o2.precio : '';
+      s.querySelector('#n-apieza').value = o2 ? o2.pieza || '' : '';
+      verDos(); cobra();
+    }
+    var modo = 'borrador';
+    s.querySelectorAll('[data-modo]').forEach(function (b) { b.addEventListener('click', function () { modo = b.getAttribute('data-modo'); }); });
+    s.querySelector('#f-trabajo').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = s.querySelector('[data-modo="' + modo + '"]');
+      function v(id) { return s.querySelector('#' + id).value.trim(); }
+      P.conBoton(btn, async function () {
+        var video = leerVideo();
+        var datos = {
+          aparato: v('n-ap'), marca_modelo: v('n-mm') || null, edad: v('n-edad') === '' ? null : Number(v('n-edad')),
+          descripcion_cliente: v('n-desc') || null, diagnostico: v('n-diag'), precio: Number(v('n-precio')),
+          tiempo: v('n-tiempo') || null, pieza_txt: v('n-pieza') || null, pieza_coste: Number(v('n-pcoste') || 0),
+          zona: v('n-zona'), barrio: v('n-barrio') || null, franja: v('n-franja') || null
+        };
+        if (dosOp.checked) {
+          if (modo === 'publicar') throw new Error('Si el cliente ya ha elegido, desmarca «Dar a elegir» y deja solo la opción que eligió.');
+          if (Number(v('n-aprecio')) === Number(v('n-precio'))) throw new Error('Las dos opciones tienen el mismo precio. Revisa la opción 2.');
+          Object.assign(datos, {opcion: v('n-op'), alt_opcion: v('n-aop'), alt_precio: Number(v('n-aprecio')),
+            alt_pieza_txt: v('n-apieza') || null, alt_pieza_coste: Number(v('n-apcoste') || 0)});
+        } else {
+          Object.assign(datos, {opcion: null, alt_opcion: null, alt_precio: null, alt_pieza_txt: null, alt_pieza_coste: 0});
+        }
+        if (video) datos.video_path = await P.subir('videos', 'admin', video, 'trabajo');
+        else if (pre && pre.video_path) datos.video_path = pre.video_path;
+        var privado = {nombre: v('n-nombre'), telefono: v('n-tel'), direccion: v('n-dir'), notas: v('n-notas') || null};
+        var id;
+        if (ed) {
+          id = t.id;
+          var r1 = await sb.from('trabajos').update(datos).eq('id', id);
+          if (r1.error) throw r1.error;
+          var r2 = await sb.from('trabajos_privado').upsert(Object.assign({trabajo_id: id}, privado));
+          if (r2.error) throw r2.error;
+        } else {
+          if (modo === 'publicar') { var ahora = new Date().toISOString(); datos.estado = 'publicado'; datos.publicado = ahora; datos.presupuesto_aceptado = ahora; }
+          var r3 = await sb.from('trabajos').insert(datos).select('id').single();
+          if (r3.error) throw r3.error;
+          id = r3.data.id;
+          var r4 = await sb.from('trabajos_privado').insert(Object.assign({trabajo_id: id}, privado));
+          if (r4.error) { await sb.from('trabajos').delete().eq('id', id); throw r4.error; }
+          // La conversación de WhatsApp queda unida a este trabajo
+          if (pre && pre.entrada_id) await sb.from('entradas_whatsapp').update({estado: 'convertida', trabajo_id: id, sin_leer: false, humano: true}).eq('id', pre.entrada_id);
+          // ¿Acertó ChatGPT? Sí, si has dejado la misma avería de la tarifa que propuso
+          if (pre && pre.ia_revision && pre.ia_tarifa) await sb.from('revisiones_ia').update({acierto: Number(sel.value) === Number(pre.ia_tarifa)}).eq('id', pre.ia_revision);
+        }
+        return id;
+      }).then(function (id) {
+        return cargar().then(function () {
+          if (ed) { P.aviso('Trabajo guardado.'); verTrabajo(id); return; }
+          var nt = trabajo(id);
+          var s2 = P.abrirHoja(P.cabeceraHoja('Trabajo #' + id + ' creado', modo === 'publicar' ? 'Ya lo ven los técnicos de ' + nt.zona : 'Ahora envíale el precio al cliente') +
+            '<div class="okbox">' + ic('check') + '<div><b>' + (modo === 'publicar' ? 'Publicado a los técnicos' : 'Guardado') + '</b><small>' +
+            (modo === 'publicar' ? 'Te avisamos aquí cuando un técnico lo acepte.' : 'Cuando el cliente acepte el precio en su ficha, el trabajo saldrá solo a los técnicos de su zona.') + '</small></div></div>' +
+            '<div class="blk"><h4>Ficha del cliente</h4>' + botonesFicha(nt, E.privado[id] || {}, 'ficha') + '</div>' +
+            '<button type="button" class="btn btn-ghost btn-block" data-cerrar>Cerrar</button>', 'Trabajo creado');
+          s2.addEventListener('click', function (ev) { var c = ev.target.closest('[data-copiar]'); if (c) copiar(c.getAttribute('data-copiar')); });
+        });
+      }).catch(function () {});
+    });
+  }
+
+  // ---------- Técnicos ----------
+  function vTecnicos() {
+    var h = '<div class="head"><div><h1>Técnicos</h1><p>' + E.tecnicos.length + ' registrados · se apuntan en <a href="/tecnicos/" target="_blank" rel="noopener">planrepara.com/tecnicos</a></p></div></div>';
+    if (!E.tecnicos.length) return h + '<div class="empty">' + ic('users') + '<b>Todavía no se ha registrado ningún técnico</b><span>Pásales el enlace planrepara.com/tecnicos para que se apunten.</span></div>';
+    var hoy = new Date().toISOString().slice(0, 10);
+    return h + '<div class="cards">' + E.tecnicos.map(function (t) {
+      var tag = {pendiente: '<span class="tagp amber">Por aprobar</span>', aprobado: '<span class="tagp">Aprobado</span>', suspendido: '<span class="tagp grey">En pausa</span>'}[t.estado];
+      var completo = t.zonas.length && t.aparatos.length && t.nif && t.iban && t.condiciones_aceptadas;
+      var seguro = !t.seguro_rc_hasta ? '<span style="color:var(--red)">Sin seguro indicado</span>' : (t.seguro_rc_hasta < hoy ? '<span style="color:var(--red)">Caducado (' + esc(t.seguro_rc_hasta) + ')</span>' : 'Hasta ' + esc(t.seguro_rc_hasta));
+      var acc = t.estado === 'pendiente' ? '<button type="button" class="btn btn-green btn-sm" data-tec="' + t.id + '" data-est="aprobado"' + (completo ? '' : ' disabled title="Aún no ha completado el perfil"') + '>' + ic('check') + 'Aprobar</button>'
+        : t.estado === 'aprobado' ? '<button type="button" class="btn btn-ghost btn-sm" data-tec="' + t.id + '" data-est="suspendido">Poner en pausa</button>'
+          : '<button type="button" class="btn btn-green btn-sm" data-tec="' + t.id + '" data-est="aprobado">Reactivar</button>';
+      return '<article class="card"><div class="job-head"><span class="ic">' + ic('user') + '</span><div><h3>' + esc(t.nombre || 'Sin nombre') + '</h3><small>Alta ' + P.fecha(t.creado) + (t.ultimo_acceso ? ' · último acceso ' + P.fecha(t.ultimo_acceso) : '') + '</small></div>' + tag + '</div>' +
+        (completo ? '' : '<div class="pending">' + ic('alert') + '<div><b>Perfil sin completar</b><small>' + (t.email_confirmado ? 'Ha confirmado el email pero aún no ha rellenado sus datos.' : 'Aún no ha confirmado su email.') + '</small></div></div>') +
+        '<dl class="kv"><dt>Email</dt><dd>' + esc(t.email) + (t.email_confirmado ? '' : ' <span class="tagp amber">sin confirmar</span>') + '</dd>' +
+        '<dt>Teléfono</dt><dd>' + (t.telefono ? '<a href="https://wa.me/' + P.waNumero(t.telefono) + '" target="_blank" rel="noopener">' + esc(t.telefono) + '</a>' : '—') + '</dd>' +
+        '<dt>Zonas</dt><dd>' + esc(t.zonas.join(', ') || '—') + '</dd><dt>Aparatos</dt><dd>' + esc(t.aparatos.map(function (a) { return P.aparato(a).n; }).join(', ') || '—') + '</dd>' +
+        '<dt>Días</dt><dd>' + esc((t.dias || []).join(' ') || '—') + '</dd><dt>NIF / empresa</dt><dd>' + esc(t.nif || '—') + (t.empresa ? ' · ' + esc(t.empresa) : '') + '</dd>' +
+        '<dt>IBAN</dt><dd>' + esc(t.iban || '—') + '</dd><dt>Seguro RC</dt><dd>' + seguro + '</dd><dt>Disponible</dt><dd>' + (t.disponible ? 'Sí' : 'No') + '</dd></dl>' +
+        '<div class="acciones">' + acc + '</div></article>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- Cambios de avería ----------
+  function vCambios() {
+    var pend = E.cambios.filter(function (c) { return c.estado === 'pendiente'; });
+    var esperando = E.cambios.filter(function (c) { return c.estado === 'enviado_cliente'; });
+    var hechos = E.cambios.filter(function (c) { return ['aceptado', 'no_aceptado', 'descartado'].indexOf(c.estado) >= 0; }).slice(0, 15);
+    var h = '<div class="head"><div><h1>Cambios de avería</h1><p>Cuando un técnico cree que la avería es otra. Tú pones el precio; el técnico nunca.</p></div></div>';
+    h += '<h2 style="font-size:17px">Por revisar (' + pend.length + ')</h2>';
+    h += pend.length ? '<div class="cards">' + pend.map(tarjetaCambio).join('') + '</div>' : '<div class="empty">' + ic('check') + '<span>No hay nada por revisar.</span></div>';
+    if (esperando.length) h += '<h2 style="font-size:17px">Esperando respuesta del cliente (' + esperando.length + ')</h2><div class="cards">' + esperando.map(tarjetaCambio).join('') + '</div>';
+    if (hechos.length) h += '<h2 style="font-size:17px">Últimos resueltos</h2><table class="tbl"><tbody>' + hechos.map(function (c) {
+      var t = trabajo(c.trabajo_id) || {}, tr = tarifa(c.tarifa_id), te = tec(c.tecnico_id);
+      var est = {aceptado: '<span class="tagp">Cliente aceptó</span>', no_aceptado: '<span class="tagp red">Cliente no aceptó</span>', descartado: '<span class="tagp grey">Descartado</span>'}[c.estado];
+      return '<tr data-trabajo="' + (t.id || '') + '"><td>#' + (t.id || '—') + ' ' + esc(P.aparato(t.aparato).n) + '<small>' + esc(tr ? tr.nombre : (c.nota || '')) + '</small></td><td class="opt-col">' + esc(te ? te.nombre : '—') + '</td><td>' + est + '</td><td class="num">' + eur(c.precio_nuevo) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    return h;
+  }
+  function tarjetaCambio(c) {
+    var t = trabajo(c.trabajo_id) || {}, tr = tarifa(c.tarifa_id), te = tec(c.tecnico_id), pv = E.privado[t.id] || {};
+    var precio = c.precio_nuevo || (tr ? tr.precio : '');
+    var h = '<article class="card" data-cambio="' + c.id + '"><div class="job-head"><span class="ic">' + ic(P.aparato(t.aparato).i) + '</span><div><h3>#' + t.id + ' · ' + esc(P.aparato(t.aparato).n) + (t.marca_modelo ? ' · ' + esc(t.marca_modelo) : '') + '</h3>' +
+      '<small>' + esc(te ? te.nombre : 'Técnico') + ' · ' + (c.momento === 'antes' ? 'antes de aceptar' : 'en la visita') + ' · ' + P.fecha(c.creado, true) + '</small></div></div>' +
+      '<dl class="kv"><dt>Ahora</dt><dd>' + esc(t.diagnostico || '') + ' · <b>' + eur(t.precio) + '</b></dd><dt>Propone</dt><dd><b>' + esc(tr ? tr.nombre : 'Otra avería') + '</b>' + (tr ? ' (tarifa ' + eur(tr.precio) + ')' : '') + '</dd>' +
+      (c.nota ? '<dt>Explica</dt><dd class="quote">' + esc(c.nota) + '</dd>' : '') + '<dt>Cliente</dt><dd>' + esc(pv.nombre || '—') + '</dd></dl>' +
+      '<div class="acciones">' + (c.prueba_path ? '<button type="button" class="btn btn-ghost btn-sm" data-prueba="' + esc(c.prueba_path) + '">' + ic('camera') + 'Ver la prueba</button>' : '') +
+      (t.video_path ? '<button type="button" class="btn btn-ghost btn-sm" data-trabajo="' + t.id + '">' + ic('video') + 'Ver el trabajo y el vídeo</button>' : '') + '</div>';
+    if (c.estado === 'pendiente') {
+      h += '<div class="grid2"><div class="field"><label for="cp-' + c.id + '">Precio nuevo al cliente</label><input id="cp-' + c.id + '" type="number" step="0.01" min="1" value="' + esc(precio) + '" data-cp="' + c.id + '"></div>' +
+        '<div class="field"><span class="lab">Cobraría el técnico</span><b id="cc-' + c.id + '" style="padding:12px 0">' + (precio ? eur(P.cobroTecnico(Number(precio), E.aj)) + ' + IVA' : '—') + '</b></div></div>' +
+        '<div class="acciones"><button type="button" class="btn btn-green btn-sm" data-enviar-cambio="' + c.id + '">' + ic('share') + 'Enviar el precio al cliente</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-descartar-cambio="' + c.id + '">Descartar: mantener el diagnóstico</button></div>';
+    } else if (c.estado === 'enviado_cliente') {
+      h += '<div class="pending">' + ic('clock') + '<div><b>Enviado: ' + eur(c.precio_nuevo) + '</b><small>El cliente lo ve en su ficha. Si no lo ha visto, reenvíaselo.</small></div></div>' + botonesFicha(t, pv, 'cambio');
+    }
+    return h + '</article>';
+  }
+
+  // ---------- Pagos ----------
+  function vPagos() {
+    var pend = E.pagos.filter(function (p) { return p.estado === 'pendiente'; });
+    var porTec = {};
+    pend.forEach(function (p) { (porTec[p.tecnico_id] = porTec[p.tecnico_id] || []).push(p); });
+    var h = '<div class="head"><div><h1>Pagos a técnicos</h1><p>Importes + IVA. Págalos por transferencia y márcalos aquí.</p></div></div>';
+    var ids = Object.keys(porTec);
+    if (!ids.length) h += '<div class="empty">' + ic('check') + '<span>No debes nada a ningún técnico.</span></div>';
+    else h += '<div class="cards">' + ids.map(function (tid) {
+      var t = tec(tid) || {nombre: 'Técnico borrado'}, lista = porTec[tid];
+      var total = lista.reduce(function (s, p) { return s + Number(p.importe); }, 0);
+      return '<article class="card"><div class="job-head"><span class="ic">' + ic('euro') + '</span><div><h3>' + esc(t.nombre) + '</h3><small>IBAN ' + esc(t.iban || '—') + '</small></div><b style="font:800 18px var(--display)">' + eur(total) + '</b></div>' +
+        lista.map(function (p) {
+          var tr = trabajo(p.trabajo_id) || {};
+          var listo = !tr.id || tr.cliente_confirma || p.concepto.indexOf('Visita') === 0;
+          return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px"><span>#' + (tr.id || '—') + ' ' + esc(p.concepto) + ' · ' + esc(P.aparato(tr.aparato).n) + '<br><span class="small">' + P.fecha(p.creado) + (listo ? '' : ' · el cliente aún no ha confirmado') + '</span></span>' +
+            '<span style="display:flex;gap:8px;align-items:center"><b>' + eur(p.importe) + '</b><button type="button" class="btn btn-ghost btn-sm" data-pagar="' + p.id + '">Pagado</button></span></div>';
+        }).join('') + '</article>';
+    }).join('') + '</div>';
+    var pagados = E.pagos.filter(function (p) { return p.estado === 'pagado'; }).slice(0, 30);
+    if (pagados.length) h += '<h2 style="font-size:17px">Últimos pagos hechos</h2><table class="tbl"><tbody>' + pagados.map(function (p) {
+      var t = tec(p.tecnico_id) || {}, tr = trabajo(p.trabajo_id) || {};
+      return '<tr><td>' + esc(t.nombre || '—') + '<small>#' + (tr.id || '—') + ' ' + esc(p.concepto) + '</small></td><td>' + P.fecha(p.pagado) + '</td><td class="num">' + eur(p.importe) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    return h;
+  }
+
+  // ---------- Tarifa ----------
+  function vTarifa() {
+    var grupos = {};
+    E.tarifa.forEach(function (x) { (grupos[x.aparato] = grupos[x.aparato] || []).push(x); });
+    var h = '<div class="head"><div><h1>Tarifa</h1><p>Precios cerrados al cliente, IVA incluido. Servicio ' + eur(E.aj.servicio) + ' + comisión ' + Math.round(E.aj.comision * 100) + ' %.</p></div>' +
+      '<button type="button" class="btn btn-green" data-nueva-averia>' + ic('plus') + 'Añadir avería</button></div>';
+    return h + Object.keys(grupos).map(function (ap) {
+      return '<div class="card"><h3 style="font-size:16px;display:flex;gap:8px;align-items:center"><span class="ic" style="width:34px;height:34px">' + ic(P.aparato(ap).i) + '</span>' + esc(P.aparato(ap).n) + '</h3>' +
+        grupos[ap].map(function (x) {
+          return '<div class="taf-row" data-taf="' + x.id + '"><div class="field"><label>Avería</label><input data-k="nombre" value="' + esc(x.nombre) + '"></div>' +
+            '<div class="field"><label>Precio</label><input data-k="precio" type="number" step="0.01" min="1" value="' + esc(x.precio) + '"></div>' +
+            '<div class="field"><label>Pieza (coste)</label><input data-k="pieza_coste" type="number" step="0.01" min="0" value="' + esc(x.pieza_coste) + '"></div>' +
+            '<div class="field"><label>Técnico</label><span style="padding:10px 0 0;font-weight:700;color:var(--green-ink)" data-cobra>' + eur(P.cobroTecnico(Number(x.precio), E.aj)) + '</span>' +
+              '<small class="small" data-neto>' + netoTecnico(x.precio, x.pieza_coste) + '</small></div>' +
+            '<div class="acciones"><button type="button" class="btn btn-ghost btn-sm" data-guardar-taf="' + x.id + '">Guardar</button>' +
+            '<button type="button" class="btn btn-sm ' + (x.activa ? 'btn-ghost' : 'btn-red') + '" data-activa-taf="' + x.id + '">' + (x.activa ? 'Activa' : 'Inactiva') + '</button></div>' +
+            (x.alt_precio ? '<div class="taf-alt"><span>Opción 1: <b>' + esc(x.opcion) + '</b> · Opción 2: <b>' + esc(x.alt_opcion) + '</b></span>' +
+              '<div class="field"><label>Precio opción 2</label><input data-k="alt_precio" type="number" step="0.01" min="1" value="' + esc(x.alt_precio) + '"></div>' +
+              '<div class="field"><label>Pieza 2 (coste)</label><input data-k="alt_pieza_coste" type="number" step="0.01" min="0" value="' + esc(x.alt_pieza_coste) + '"></div>' +
+              '<div class="field"><label>Técnico</label><span style="padding:10px 0;font-weight:700;color:var(--green-ink)" data-cobra-alt>' + eur(P.cobroTecnico(Number(x.alt_precio), E.aj)) + '</span></div></div>' : '') + '</div>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  // Lo que le queda al técnico después de comprar la pieza (la pieza la paga él)
+  function netoTecnico(precio, pieza) {
+    var n = P.cobroTecnico(Number(precio), E.aj) - Number(pieza || 0);
+    return Number(pieza) ? 'le quedan ' + eur(n) + ' tras la pieza' : 'sin pieza';
+  }
+
+  // ---------- Piezas ----------
+  var CAT_PZ = {generica: 'Piezas comunes', marca: 'Piezas de la marca', electronica: 'Electrónica', frio: 'Frío (compresor y gas)',
+    'movil-pantalla': 'Pantallas', 'movil-bateria': 'Baterías', 'movil-otras': 'Otras piezas'};
+  var MARCA_PROV = {BSH: 'solo Bosch, Balay, Siemens y Neff', Apple: 'originales de Apple', Samsung: 'solo Samsung'};
+  function rangoEur(a, b) {
+    if (a == null && b == null) return '—';
+    if (b == null || Number(a) === Number(b)) return eur(a);
+    return eur(a).replace(' €', '') + ' a ' + eur(b);
+  }
+  function enlaceSeguro(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function proveedoresDe(p) {
+    return E.proveedores.filter(function (v) {
+      if (!v.activo || (v.categorias || []).indexOf(p.categoria) < 0) return false;
+      if (v.marca === 'Apple') return p.marca === 'Apple';
+      if (v.marca === 'Samsung') return p.marca !== 'Apple';
+      return true;
+    });
+  }
+  function enlaceProveedor(v, p) {
+    var url = enlaceSeguro(v.buscar ? v.buscar.replace('{q}', encodeURIComponent(p.buscar)) : v.web);
+    return '<a class="chip" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="' +
+      esc((v.buscar ? 'Buscar «' + p.buscar + '» en ' : 'Abrir la web de ') + v.nombre + (v.marca ? ' (' + MARCA_PROV[v.marca] + ')' : '')) + '">' +
+      esc(v.nombre) + (v.marca === 'BSH' ? ' (BSH)' : '') + '</a>';
+  }
+  function filaPieza(p) {
+    var prov = E.proveedores.find(function (v) { return v.id === p.proveedor_id; }), url = enlaceSeguro(p.url);
+    var tuyo = p.precio_compra != null
+      ? '<b>' + eur(p.precio_compra) + '</b>' + (prov ? '<small>en ' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(prov.nombre) + '</a>' : esc(prov.nombre)) + '</small>'
+        : (url ? '<small><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Enlace</a></small>' : ''))
+      : '<span class="small">Sin apuntar</span>';
+    return '<div class="pz-row" data-pz-fila data-texto="' + esc((p.nombre + ' ' + p.buscar + ' ' + (p.para || []).join(' ')).toLowerCase()) + '">' +
+      '<div class="pz-nom"><b>' + esc(p.nombre) + '</b>' + (p.calidad ? ' <span class="tagp grey">' + (p.calidad === 'original' ? 'Original' : 'Compatible') + '</span>' : '') +
+        ((p.para || []).length ? '<small>Para: ' + esc(p.para.join(' · ')) + '</small>' : '') + (p.notas ? '<small>' + esc(p.notas) + '</small>' : '') + '</div>' +
+      '<div class="pz-dato" title="' + esc(p.fuente || '') + '"><small>En tiendas</small>' + rangoEur(p.precio_min, p.precio_max) + '</div>' +
+      '<div class="pz-dato"><small>Tu precio</small>' + tuyo + '</div>' +
+      '<div class="pz-donde"><small>Dónde buscarla</small><div class="filtros">' + proveedoresDe(p).map(function (v) { return enlaceProveedor(v, p); }).join('') + '</div></div>' +
+      '<div><button type="button" class="btn btn-ghost btn-sm" data-editar-pz="' + p.id + '">' + (p.precio_compra != null ? 'Cambiar' : 'Apuntar precio') + '</button></div></div>';
+  }
+  function tarjetaProveedores() {
+    return '<div class="card"><h3 style="font-size:16px">Proveedores</h3>' +
+      '<p class="small">Donde se pueda, abre cuenta de profesional con tu NIF: suele salir más barato y, como empresa, normalmente puedes deducirte el IVA (confírmalo con tu gestor).</p>' +
+      E.proveedores.map(function (v) {
+        return '<div class="pz-prov"><div><a href="' + esc(enlaceSeguro(v.web)) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(v.nombre) + '</b></a> <span class="tagp grey">' + esc(v.para_quien) + '</span></div>' +
+          '<small>' + esc(v.vende) + (v.marca ? ' (' + MARCA_PROV[v.marca] + ')' : '') + '</small>' +
+          (v.barcelona ? '<small><b>Dónde:</b> ' + esc(v.barcelona) + '</small>' : '') +
+          (v.envio ? '<small><b>Envío:</b> ' + esc(v.envio) + '</small>' : '') +
+          (v.notas ? '<small>' + esc(v.notas) + '</small>' : '') + '</div>';
+      }).join('') + '</div>';
+  }
+  function vPiezas() {
+    var h = '<div class="head"><div><h1>Piezas</h1><p>Lo que cuesta cada pieza y dónde comprarla. «En tiendas» es el precio de referencia con IVA (diciembre de 2026); cuando sepas lo que te cuesta a ti, apúntalo.</p></div></div>';
+    if (!E.pzOk) return h + '<div class="empty">' + ic('wrench') + '<b>El catálogo de piezas aún no está instalado</b><span>Falta aplicar el cambio 007 en la base de datos.</span></div>';
+    var aps = [];
+    E.piezas.forEach(function (p) { if (aps.indexOf(p.aparato) < 0) aps.push(p.aparato); });
+    aps.sort(function (a, b) { return Object.keys(P.APARATOS).indexOf(a) - Object.keys(P.APARATOS).indexOf(b); });
+    if (aps.indexOf(E.filtroPz) < 0) E.filtroPz = aps[0];
+    var lista = E.piezas.filter(function (p) { return p.aparato === E.filtroPz; }), grupos = {};
+    lista.forEach(function (p) { (grupos[p.categoria] = grupos[p.categoria] || []).push(p); });
+    var conPrecio = E.piezas.filter(function (p) { return p.precio_compra != null; }).length;
+    return h + '<div class="filtros">' + aps.map(function (a) {
+        return '<button type="button" class="chip" data-filtro-pz="' + a + '" aria-pressed="' + (a === E.filtroPz) + '">' + esc(P.aparato(a).n) + ' · ' +
+          E.piezas.filter(function (p) { return p.aparato === a; }).length + '</button>';
+      }).join('') + '</div>' +
+      '<div class="pz-buscar"><input id="pz-buscar" type="search" placeholder="Buscar en ' + esc(P.aparato(E.filtroPz).n.toLowerCase()) + '…" aria-label="Buscar pieza">' +
+      '<span class="small">' + E.piezas.length + ' piezas · ' + conPrecio + ' con tu precio apuntado</span></div>' +
+      Object.keys(CAT_PZ).filter(function (c) { return grupos[c]; }).map(function (c) {
+        return '<div class="card" data-pz-grupo><h3 style="font-size:16px">' + CAT_PZ[c] + '</h3>' + grupos[c].map(filaPieza).join('') + '</div>';
+      }).join('') + tarjetaProveedores();
+  }
+  function buscarPieza(e) {
+    if (e.target.id !== 'pz-buscar') return;
+    var q = e.target.value.trim().toLowerCase();
+    raiz.querySelectorAll('[data-pz-fila]').forEach(function (f) { f.hidden = q && f.getAttribute('data-texto').indexOf(q) < 0; });
+    raiz.querySelectorAll('[data-pz-grupo]').forEach(function (g) { g.hidden = !g.querySelector('[data-pz-fila]:not([hidden])'); });
+  }
+  function editarPieza(id) {
+    var p = E.piezas.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var s = P.abrirHoja(P.cabeceraHoja(p.nombre, P.aparato(p.aparato).n + ' · en tiendas ' + rangoEur(p.precio_min, p.precio_max)) +
+      '<form id="f-pz" style="display:grid;gap:12px">' +
+      '<div class="grid2"><div class="field"><label for="pz-precio">Tu precio de compra (€)</label><input id="pz-precio" type="number" step="0.01" min="0" value="' + (p.precio_compra == null ? '' : esc(p.precio_compra)) + '"></div>' +
+      '<div class="field"><label for="pz-prov">Dónde la compras</label><select id="pz-prov"><option value="">—</option>' +
+        E.proveedores.map(function (v) { return '<option value="' + v.id + '"' + (v.id === p.proveedor_id ? ' selected' : '') + '>' + esc(v.nombre) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field"><label for="pz-url">Enlace de la pieza (opcional)</label><input id="pz-url" type="url" maxlength="500" placeholder="https://…" value="' + esc(p.url || '') + '"></div>' +
+      '<div class="field"><label for="pz-notas">Notas: referencia, plazo, calidad…</label><textarea id="pz-notas" maxlength="600">' + esc(p.notas || '') + '</textarea></div>' +
+      (p.referencia ? '<p class="small"><b>Para dar con la pieza exacta:</b> ' + esc(p.referencia) + '</p>' : '') +
+      (p.fuente ? '<p class="small"><b>Precio de referencia:</b> ' + esc(p.fuente) + '</p>' : '') +
+      '<button class="btn btn-green btn-block" type="submit">' + ic('check') + 'Guardar</button></form>', 'Precio de la pieza');
+    s.querySelector('#f-pz').addEventListener('submit', function (e) {
+      e.preventDefault();
+      function v(k) { return s.querySelector('#' + k).value.trim(); }
+      var url = v('pz-url');
+      if (url && !enlaceSeguro(url)) { P.aviso('El enlace tiene que empezar por https://', true); return; }
+      P.conBoton(e.target.querySelector('button[type=submit]'), async function () {
+        var r = await sb.from('piezas').update({precio_compra: v('pz-precio') === '' ? null : Number(v('pz-precio')),
+          proveedor_id: v('pz-prov') ? Number(v('pz-prov')) : null, url: url || null, notas: v('pz-notas') || null,
+          revisado: new Date().toISOString().slice(0, 10)}).eq('id', id);
+        if (r.error) throw r.error;
+      }).then(function () { P.cerrarHoja(); P.aviso('Guardado.'); return cargar(); }).catch(function () {});
+    });
+  }
+
+  function nuevaAveria() {
+    var s = P.abrirHoja(P.cabeceraHoja('Añadir avería a la tarifa') +
+      '<form id="f-taf" style="display:grid;gap:12px"><div class="field"><label for="ta-ap">Aparato</label><select id="ta-ap" required>' + Object.keys(P.APARATOS).map(function (k) { return '<option value="' + k + '">' + P.APARATOS[k].n + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="ta-n">Nombre corto</label><input id="ta-n" required maxlength="80" placeholder="Ej.: Bomba de desagüe averiada"></div>' +
+      '<div class="field"><label for="ta-d">Diagnóstico (lo verán el cliente y el técnico)</label><textarea id="ta-d" required maxlength="600"></textarea></div>' +
+      '<div class="grid2"><div class="field"><label for="ta-p">Precio cerrado (IVA incl.)</label><input id="ta-p" type="number" step="0.01" min="1" required></div><div class="field"><label for="ta-t">Tiempo</label><input id="ta-t" maxlength="40" placeholder="45 min"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="ta-pz">Pieza</label><input id="ta-pz" maxlength="120"></div><div class="field"><label for="ta-pc">Coste pieza</label><input id="ta-pc" type="number" step="0.01" min="0" value="0"></div></div>' +
+      '<label class="check"><input type="checkbox" id="ta-dos"><span><b>Con dos opciones</b> (p. ej. compatible u original). El precio y la pieza de arriba son la opción 1.</span></label>' +
+      '<div id="ta-alt" style="display:none;gap:12px"><div class="grid2"><div class="field"><label for="ta-op">Nombre de la opción 1</label><input id="ta-op" maxlength="80" placeholder="Pantalla compatible de calidad"></div>' +
+      '<div class="field"><label for="ta-aop">Nombre de la opción 2</label><input id="ta-aop" maxlength="80" placeholder="Pantalla original de la marca"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="ta-ap2">Precio opción 2 (IVA incl.)</label><input id="ta-ap2" type="number" step="0.01" min="1"></div><div class="field"><label for="ta-apz">Pieza opción 2</label><input id="ta-apz" maxlength="120"></div></div>' +
+      '<div class="grid2"><div class="field"><label for="ta-apc">Coste pieza 2</label><input id="ta-apc" type="number" step="0.01" min="0" value="0"></div><div></div></div></div>' +
+      '<button class="btn btn-green btn-block" type="submit">' + ic('plus') + 'Añadir</button></form>', 'Añadir avería');
+    var taDos = s.querySelector('#ta-dos');
+    taDos.addEventListener('change', function () {
+      s.querySelector('#ta-alt').style.display = taDos.checked ? 'grid' : 'none';
+      ['ta-op', 'ta-aop', 'ta-ap2'].forEach(function (id) { s.querySelector('#' + id).required = taDos.checked; });
+    });
+    s.querySelector('#f-taf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      function v(id) { return s.querySelector('#' + id).value.trim(); }
+      P.conBoton(e.target.querySelector('button[type=submit]'), async function () {
+        var fila = {aparato: v('ta-ap'), nombre: v('ta-n'), diagnostico: v('ta-d'), precio: Number(v('ta-p')), tiempo: v('ta-t') || null, pieza_txt: v('ta-pz') || null, pieza_coste: Number(v('ta-pc') || 0)};
+        if (taDos.checked) Object.assign(fila, {opcion: v('ta-op'), alt_opcion: v('ta-aop'), alt_precio: Number(v('ta-ap2')), alt_pieza_txt: v('ta-apz') || null, alt_pieza_coste: Number(v('ta-apc') || 0)});
+        var r = await sb.from('tarifa').insert(fila);
+        if (r.error) throw r.error;
+      }).then(function () { P.cerrarHoja(); P.aviso('Avería añadida.'); cargar(); }).catch(function () {});
+    });
+  }
+
+  // ---------- Clics del panel ----------
+  function clicMain(e) {
+    var b;
+    if ((b = e.target.closest('[data-ir]'))) { E.sec = b.getAttribute('data-ir'); if (E.sec === 'trabajos') E.filtro = 'activos'; pintar(); return; }
+    if (e.target.closest('[data-nuevo]')) { formTrabajo(null); return; }
+    if ((b = e.target.closest('[data-filtro]'))) { E.filtro = b.getAttribute('data-filtro'); pintar(); return; }
+    if ((b = e.target.closest('[data-filtro-wa]'))) { E.filtroWa = b.getAttribute('data-filtro-wa'); pintar(); return; }
+    if ((b = e.target.closest('[data-filtro-pz]'))) { E.filtroPz = b.getAttribute('data-filtro-pz'); pintar(); return; }
+    if ((b = e.target.closest('[data-editar-pz]'))) { editarPieza(Number(b.getAttribute('data-editar-pz'))); return; }
+    if ((b = e.target.closest('[data-entrada]'))) { verEntrada(Number(b.getAttribute('data-entrada'))); return; }
+    if ((b = e.target.closest('[data-trabajo]')) && b.getAttribute('data-trabajo')) { verTrabajo(Number(b.getAttribute('data-trabajo'))); return; }
+    if ((b = e.target.closest('[data-copiar]'))) { copiar(b.getAttribute('data-copiar')); return; }
+    if ((b = e.target.closest('[data-prueba]'))) { P.enlaceTemporal('pruebas', b.getAttribute('data-prueba')).then(function (u) { if (u) window.open(u, '_blank', 'noopener'); else P.aviso('No se ha podido abrir la prueba.', true); }); return; }
+    if ((b = e.target.closest('[data-tec]'))) {
+      var est = b.getAttribute('data-est');
+      if (est === 'suspendido' && !window.confirm('¿Poner en pausa a este técnico? Dejará de ver trabajos nuevos.')) return;
+      P.conBoton(b, async function () {
+        var r = await sb.rpc('admin_estado_tecnico', {p_tecnico: b.getAttribute('data-tec'), p_estado: est});
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso(est === 'aprobado' ? 'Técnico aprobado. Avísale por WhatsApp: ya puede ver trabajos.' : 'Técnico en pausa.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-enviar-cambio]'))) {
+      var id = Number(b.getAttribute('data-enviar-cambio')), precio = Number(raiz.querySelector('#cp-' + id).value);
+      if (!precio || precio <= 0) { P.aviso('Pon el precio nuevo.', true); return; }
+      P.conBoton(b, async function () {
+        var r = await sb.from('cambios').update({precio_nuevo: precio, estado: 'enviado_cliente'}).eq('id', id);
+        if (r.error) throw r.error;
+      }).then(function () {
+        return cargar().then(function () {
+          var c = E.cambios.find(function (x) { return x.id === id; }), t = trabajo(c.trabajo_id), pv = E.privado[t.id] || {};
+          var s = P.abrirHoja(P.cabeceraHoja('Precio nuevo listo', 'Ahora avisa al cliente') +
+            '<div class="okbox">' + ic('check') + '<div><b>El cliente ya lo ve en su ficha: ' + eur(precio) + '</b><small>Mándale el enlace para que lo acepte o no. El técnico lo verá aquí al momento.</small></div></div>' +
+            botonesFicha(t, pv, 'cambio') + '<button type="button" class="btn btn-ghost btn-block" data-cerrar>Cerrar</button>', 'Precio nuevo enviado');
+          s.addEventListener('click', function (ev) { var cp = ev.target.closest('[data-copiar]'); if (cp) copiar(cp.getAttribute('data-copiar')); });
+        });
+      }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-descartar-cambio]'))) {
+      if (!window.confirm('¿Descartar la propuesta y mantener el diagnóstico original?')) return;
+      P.conBoton(b, async function () {
+        var r = await sb.from('cambios').update({estado: 'descartado'}).eq('id', Number(b.getAttribute('data-descartar-cambio')));
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('Descartado.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-pagar]'))) {
+      P.conBoton(b, async function () {
+        var r = await sb.from('pagos').update({estado: 'pagado', pagado: new Date().toISOString()}).eq('id', Number(b.getAttribute('data-pagar')));
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('Marcado como pagado.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if (e.target.closest('[data-nueva-averia]')) { nuevaAveria(); return; }
+    if ((b = e.target.closest('[data-guardar-taf]'))) {
+      var fila = b.closest('[data-taf]'), datos = {};
+      fila.querySelectorAll('[data-k]').forEach(function (i) { datos[i.getAttribute('data-k')] = i.type === 'number' ? Number(i.value) : i.value.trim(); });
+      P.conBoton(b, async function () {
+        var r = await sb.from('tarifa').update(datos).eq('id', Number(b.getAttribute('data-guardar-taf')));
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('Tarifa guardada.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-activa-taf]'))) {
+      var x = tarifa(Number(b.getAttribute('data-activa-taf')));
+      P.conBoton(b, async function () {
+        var r = await sb.from('tarifa').update({activa: !x.activa}).eq('id', x.id);
+        if (r.error) throw r.error;
+      }).then(function () { cargar(); }).catch(function () {});
+    }
+  }
+  function cambioMain(e) {
+    var i = e.target;
+    if (i.matches('[data-cp]')) { var id = i.getAttribute('data-cp'); raiz.querySelector('#cc-' + id).textContent = Number(i.value) ? eur(P.cobroTecnico(Number(i.value), E.aj)) + ' + IVA' : '—'; }
+    if (i.matches('[data-k="precio"]')) { var f = i.closest('[data-taf]'); f.querySelector('[data-cobra]').textContent = eur(P.cobroTecnico(Number(i.value), E.aj)); }
+    if (i.matches('[data-k="precio"], [data-k="pieza_coste"]')) {
+      var fn = i.closest('[data-taf]');
+      fn.querySelector('[data-neto]').textContent = netoTecnico(fn.querySelector('[data-k="precio"]').value, fn.querySelector('[data-k="pieza_coste"]').value);
+    }
+    if (i.matches('[data-k="alt_precio"]')) { var f2 = i.closest('[data-taf]'); f2.querySelector('[data-cobra-alt]').textContent = eur(P.cobroTecnico(Number(i.value), E.aj)); }
+  }
+})();
