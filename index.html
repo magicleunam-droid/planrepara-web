@@ -194,6 +194,9 @@ p{margin:0}
 .tier small{font-size:13.5px;color:var(--muted);line-height:1.4}
 .tier:hover{border-color:var(--navy-3)}
 .tier[aria-checked="true"]{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px rgba(3,160,61,.15)}
+.sel{width:100%;min-height:50px;padding:0 44px 0 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2302203C' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;font:600 16px/1.2 var(--body);color:var(--ink);cursor:pointer;-webkit-appearance:none;appearance:none}
+.sel:hover{border-color:var(--navy-3)}
+.sel:focus-visible{outline:3px solid rgba(3,160,61,.35);outline-offset:2px;border-color:var(--green)}
 .fault{min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font:500 15px/1 var(--body);transition:all .2s ease}
 .fault:hover{border-color:var(--navy-3)}
 .fault[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -225,6 +228,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .scr-o b{font:800 22px/1.1 var(--display);letter-spacing:-.01em}
 .scr-o strong{font-size:14px;font-weight:700}
 .scr-o small{font-size:12.5px;color:var(--on-navy-2);line-height:1.4}
+.scr-o.na b{color:var(--on-navy-2)}
 .calc-out .btn{width:100%;position:relative}
 .disclaimer{font-size:12.5px;color:var(--on-navy-2);text-align:center;position:relative}
 .war{position:relative;margin:0;padding:10px 14px;border-radius:12px;background:rgba(255,209,92,.12);border:1px solid rgba(255,209,92,.35);color:#FFE7A8;font-size:14px;line-height:1.45;text-align:center}
@@ -619,8 +623,13 @@ footer a{color:#fff}
             <p class="q-label" id="q2"><i>2</i><span lang="ca">Què li passa?</span><span lang="es">¿Qué le pasa?</span></p>
             <div class="faults" role="radiogroup" aria-labelledby="q2" id="faults"></div>
           </div>
+          <div class="q" id="q-model" hidden>
+            <label class="q-label" for="model"><i>3</i><span lang="ca">Quin mòbil és?</span><span lang="es">¿Qué móvil es?</span></label>
+            <p class="q-help"><span lang="ca">Ho trobes a Ajustos › Informació. Si no és a la llista, tria «Un altre model».</span><span lang="es">Lo encuentras en Ajustes › Información. Si no está en la lista, elige «Otro modelo».</span></p>
+            <select class="sel" id="model"></select>
+          </div>
           <div class="q" id="q-tier" hidden>
-            <p class="q-label" id="q2b"><i>3</i><span lang="ca">Quant va costar el mòbil quan era nou?</span><span lang="es">¿Cuánto costó el móvil cuando era nuevo?</span></p>
+            <p class="q-label" id="q2b"><i id="tier-n">4</i><span lang="ca">Quant va costar el mòbil quan era nou?</span><span lang="es">¿Cuánto costó el móvil cuando era nuevo?</span></p>
             <p class="q-help"><span lang="ca">El preu de la pantalla depèn molt del mòbil. Si no ho saps, tria «No ho sé».</span><span lang="es">El precio de la pantalla depende mucho del móvil. Si no lo sabes, elige «No lo sé».</span></p>
             <div class="tiers" role="radiogroup" aria-labelledby="q2b" id="tiers"></div>
           </div>
@@ -647,8 +656,8 @@ footer a{color:#fff}
           <p class="war" id="o-war" hidden><span lang="ca">Té menys de 3 anys? Mira primer si t'ho cobreix la garantia legal (no cobreix cops ni líquids).</span><span lang="es">¿Tiene menos de 3 años? Mira primero si te lo cubre la garantía legal (no cubre golpes ni líquidos).</span></p>
           <div class="scr" id="o-scr" hidden>
             <p class="scr-t"><span lang="ca">Pantalla: dues opcions, tu tries</span><span lang="es">Pantalla: dos opciones, tú eliges</span></p>
-            <div class="scr-o"><b id="o-comp">—</b><strong><span lang="ca">Compatible de qualitat</span><span lang="es">Compatible de calidad</span></strong><small><span lang="ca">Bona imatge i més barata. A l'iPhone surt l'avís «Peça desconeguda».</span><span lang="es">Buena imagen y más barata. En el iPhone sale el aviso «Pieza desconocida».</span></small></div>
-            <div class="scr-o og"><b id="o-orig">—</b><strong><span lang="ca">Original de la marca</span><span lang="es">Original de la marca</span></strong><small><span lang="ca">La mateixa que portava de fàbrica, sense avisos.</span><span lang="es">La misma que llevaba de fábrica, sin avisos.</span></small></div>
+            <div class="scr-o" id="o-comp-box"><b id="o-comp">—</b><strong><span lang="ca">Compatible de qualitat</span><span lang="es">Compatible de calidad</span></strong><small id="o-comp-n"></small></div>
+            <div class="scr-o og"><b id="o-orig">—</b><strong><span lang="ca">Original de la marca</span><span lang="es">Original de la marca</span></strong><small id="o-orig-n"></small></div>
           </div>
           <div class="nums">
             <div><b id="o-rep">—</b><span lang="ca">reparació orientativa</span><span lang="es">reparación orientativa</span></div>
@@ -657,7 +666,7 @@ footer a{color:#fff}
             <div><b id="o-kg">—</b><span lang="ca">de residus evitats</span><span lang="es">de residuos evitados</span></div>
           </div>
           <a class="btn btn-green" href="#" data-wa="calc" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span lang="ca">Vull el preu tancat</span><span lang="es">Quiero el precio cerrado</span></a>
-          <p class="disclaimer"><span lang="ca">Preus orientatius a Barcelona amb IVA (i desplaçament, en electrodomèstics), calculats amb dades de l'OCU, Habitissimo, Cronoshare i tarifes de serveis tècnics. Seguim la regla de l'OCU: si reparar costa més de la meitat que un de nou, no compensa. El preu tancat te'l donem en veure el vídeo.</span><span lang="es">Precios orientativos en Barcelona con IVA (y desplazamiento, en electrodomésticos), calculados con datos de la OCU, Habitissimo, Cronoshare y tarifas de servicios técnicos. Seguimos la regla de la OCU: si reparar cuesta más de la mitad que uno nuevo, no compensa. El precio cerrado te lo damos al ver el vídeo.</span></p>
+          <p class="disclaimer"><span lang="ca">Preus orientatius a Barcelona amb IVA (i desplaçament, en electrodomèstics), calculats amb dades de l'OCU, Habitissimo, Cronoshare i tarifes de serveis tècnics. Pantalles de mòbil: preus oficials d'Apple i Samsung a Espanya (desembre de 2026) i preu oficial de les peces de Xiaomi. Seguim la regla de l'OCU: si reparar costa més de la meitat que un de nou, no compensa. El preu tancat te'l donem en veure el vídeo.</span><span lang="es">Precios orientativos en Barcelona con IVA (y desplazamiento, en electrodomésticos), calculados con datos de la OCU, Habitissimo, Cronoshare y tarifas de servicios técnicos. Pantallas de móvil: precios oficiales de Apple y Samsung en España (diciembre de 2026) y precio oficial de las piezas de Xiaomi. Seguimos la regla de la OCU: si reparar cuesta más de la mitad que uno nuevo, no compensa. El precio cerrado te lo damos al ver el vídeo.</span></p>
         </div>
       </div>
     </div>
@@ -919,12 +928,66 @@ footer a{color:#fff}
     {k: 'alta', name: {ca: 'Més de 700 €', es: 'Más de 700 €'}, ex: {ca: 'Per exemple: qualsevol iPhone (menys el SE), Samsung Galaxy S o Z, Google Pixel Pro.', es: 'Por ejemplo: cualquier iPhone (menos el SE), Samsung Galaxy S o Z, Google Pixel Pro.'}, comp: [150, 300], orig: [230, 490], nou: 1000},
     {k: 'nose', name: {ca: 'No ho sé', es: 'No lo sé'}, ex: {ca: "Cap problema: envia'ns una foto del mòbil per darrere i t'ho diem.", es: 'No pasa nada: mándanos una foto del móvil por detrás y te lo decimos.'}, comp: [60, 300], orig: [90, 490], nou: 540}
   ];
+  // Pantalla per model. of = preu oficial de la marca a Espanya (des. 2026: support.apple.com
+  // i samsung.com/es/support/galaxy-repair). Xiaomi: preu oficial de la peça (+ mà d'obra).
+  // comp = compatible de qualitat (OLED si el mòbil és OLED); null = encara no n'hi ha de bona.
+  // orig = original de la marca: com a màxim el preu oficial. nou = el que va costar nou.
+  const MODELS = [
+    {g: 'iPhone', b: 'Apple', m: [
+      ['ip-se', 'iPhone SE (2020 / 2022)', [185], [69, 89], [159, 185], 529],
+      ['ip-11', 'iPhone 11 / XR', [239], [79, 99], [209, 239], 809],
+      ['ip-mini', 'iPhone 12 mini / 13 mini', [269], [109, 139], [239, 269], 809],
+      ['ip-12', 'iPhone 12 / 12 Pro', [339], [99, 129], [299, 339], 909],
+      ['ip-12pm', 'iPhone 12 Pro Max', [405], [119, 149], [359, 405], 1259],
+      ['ip-13', 'iPhone 13', [339], [109, 139], [299, 339], 909],
+      ['ip-13p', 'iPhone 13 Pro', [339], [139, 179], [299, 339], 1159],
+      ['ip-13pm', 'iPhone 13 Pro Max', [405], [149, 189], [359, 405], 1259],
+      ['ip-14', 'iPhone 14', [339], [109, 139], [299, 339], 1009],
+      ['ip-14pl', 'iPhone 14 Plus', [405], [129, 159], [359, 405], 1159],
+      ['ip-14p', 'iPhone 14 Pro', [405], [149, 189], [359, 405], 1319],
+      ['ip-14pm', 'iPhone 14 Pro Max', [489], [169, 209], [429, 489], 1469],
+      ['ip-15', 'iPhone 15', [339], [129, 169], [299, 339], 959],
+      ['ip-15pl', 'iPhone 15 Plus', [405], [149, 189], [359, 405], 1109],
+      ['ip-15p', 'iPhone 15 Pro', [405], [169, 209], [359, 405], 1219],
+      ['ip-15pm', 'iPhone 15 Pro Max', [489], [179, 229], [429, 489], 1469],
+      ['ip-16e', 'iPhone 16e / 17e', [269], [119, 149], [239, 269], 719],
+      ['ip-16', 'iPhone 16', [339], [149, 189], [299, 339], 959],
+      ['ip-16pl', 'iPhone 16 Plus', [405], [169, 209], [359, 405], 1109],
+      ['ip-16p', 'iPhone 16 Pro', [405], [189, 239], [359, 405], 1219],
+      ['ip-16pm', 'iPhone 16 Pro Max', [489], [199, 249], [429, 489], 1469],
+      ['ip-17', 'iPhone 17 / iPhone Air', [405], null, [359, 405], 959],
+      ['ip-17p', 'iPhone 17 Pro', [405], null, [359, 405], 1319],
+      ['ip-17pm', 'iPhone 17 Pro Max', [489], null, [429, 489], 1469]]},
+    {g: 'Samsung Galaxy', b: 'Samsung', m: [
+      ['sg-a1', 'Galaxy A14 – A17', [115], [69, 89], [95, 115], 229],
+      ['sg-a2', 'Galaxy A25 / A26', [120], [75, 95], [99, 120], 299],
+      ['sg-a3', 'Galaxy A34 – A36', [135, 140], [79, 99], [115, 140], 379],
+      ['sg-a5', 'Galaxy A54 – A57', [145, 150], [85, 109], [119, 150], 479],
+      ['sg-fe', 'Galaxy S23 FE – S25 FE', [125, 155], [95, 119], [115, 155], 759],
+      ['sg-s', 'Galaxy S22 – S26', [180, 195], [119, 149], [155, 195], 909],
+      ['sg-sp', 'Galaxy S22+ – S26+', [190, 225], [139, 169], [169, 225], 1159],
+      ['sg-su', 'Galaxy S22 Ultra – S26 Ultra', [240, 275], [159, 199], [209, 275], 1459]]},
+    {g: 'Xiaomi / Redmi / POCO', b: 'Xiaomi', m: [
+      ['xi-c', 'Redmi 12C / 13C / 14C', null, [65, 79], [75, 95], 149],
+      ['xi-n', 'Redmi Note 12 / Note 13', null, [69, 89], [89, 109], 229],
+      ['xi-n14', 'Redmi Note 14', null, [69, 85], [85, 105], 229],
+      ['xi-np', 'Redmi Note 12 Pro – 14 Pro', null, [79, 99], [95, 125], 399],
+      ['xi-npp', 'Redmi Note 13 Pro+ / 14 Pro+', null, [89, 109], [115, 139], 499],
+      ['xi-poco', 'POCO X6 / X6 Pro', null, [79, 99], [99, 119], 349],
+      ['xi-t', 'Xiaomi 13T / 14T', null, [109, 139], [149, 179], 649]]}
+  ];
+  const modelOf = k => { for (const gr of MODELS) for (const x of gr.m) if (x[0] === k) return {k: x[0], n: x[1], of: x[2], comp: x[3], orig: x[4], nou: x[5], b: gr.b}; return null; };
   const tierOf = () => TIERS.find(t => t.k === calc.tier);
   // Avaria seleccionada, amb el preu de la gamma si és la pantalla del mòbil.
   // El veredicte es calcula amb l'opció més barata (compatible).
   const curFault = () => {
     const f = CALC[calc.app].faults[calc.fault];
     if (!f.tiers) return f;
+    const m = modelOf(calc.model);
+    if (m) {
+      const c = m.comp || m.orig;
+      return {...f, min: c[0], max: c[1], nou: m.nou, comp: m.comp, orig: m.orig, of: m.of, brand: m.b, model: m.n};
+    }
     const t = tierOf();
     return {...f, min: t.comp[0], max: t.comp[1], nou: t.nou, comp: t.comp, orig: t.orig};
   };
@@ -940,7 +1003,7 @@ footer a{color:#fff}
   const $$ = s => [...document.querySelectorAll(s)];
   let lang = 'ca';
   let app = null;
-  const calc = {app: 'rentadora', fault: 1, age: 5, tier: 'nose'};
+  const calc = {app: 'rentadora', fault: 1, age: 5, tier: 'nose', model: 'otro'};
 
   const eur = n => new Intl.NumberFormat(lang === 'ca' ? 'ca-ES' : 'es-ES', {maximumFractionDigits: 0}).format(n) + ' €';
 
@@ -954,13 +1017,18 @@ footer a{color:#fff}
   const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
   const calcMsg = () => {
     const d = CALC[calc.app], f = d.faults[calc.fault];
-    const t = f.tiers && calc.tier !== 'nose' ? tierOf() : null;
+    const m = f.tiers ? modelOf(calc.model) : null;
+    const t = f.tiers && !m && calc.tier !== 'nose' ? tierOf() : null;
     const what = {
-      ca: lc(f.ca) + (t ? ` (va costar ${lc(t.name.ca)})` : ''),
-      es: lc(f.es) + (t ? ` (costó ${lc(t.name.es)})` : '')
+      ca: lc(f.ca) + (m ? ` (és un ${m.n})` : t ? ` (va costar ${lc(t.name.ca)})` : ''),
+      es: lc(f.es) + (m ? ` (es un ${m.n})` : t ? ` (costó ${lc(t.name.es)})` : '')
     };
     const extra = f.tiers
-      ? {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere. M'agradaria el preu amb pantalla original i amb compatible.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás. Me gustaría el precio con pantalla original y con compatible.'}
+      ? (m && !m.comp
+        ? {ca: "Us envio un vídeo del problema. M'agradaria el preu amb pantalla original.", es: 'Os envío un vídeo del problema. Me gustaría el precio con pantalla original.'}
+        : m
+        ? {ca: "Us envio un vídeo del problema. M'agradaria el preu amb pantalla original i amb compatible.", es: 'Os envío un vídeo del problema. Me gustaría el precio con pantalla original y con compatible.'}
+        : {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere. M'agradaria el preu amb pantalla original i amb compatible.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás. Me gustaría el precio con pantalla original y con compatible.'})
       : calc.app === 'mobil'
       ? {ca: "Us envio un vídeo del problema i una foto del mòbil per darrere.", es: 'Os envío un vídeo del problema y una foto del móvil por detrás.'}
       : {ca: "Us envio un vídeo de l'avaria i una foto de l'etiqueta.", es: 'Os envío un vídeo de la avería y una foto de la etiqueta.'};
@@ -990,11 +1058,19 @@ footer a{color:#fff}
     appsBox.innerHTML = Object.entries(CALC).map(([k, d]) =>
       `<button type="button" class="app" role="radio" data-capp="${k}" aria-checked="${k === calc.app}"><svg aria-hidden="true"><use href="#i-${d.icon}"/></svg>${d.name[lang]}</button>`).join('');
   };
-  const tiersBox = $('#tiers');
+  const tiersBox = $('#tiers'), modelSel = $('#model');
+  const renderModels = () => {
+    const otro = lang === 'ca' ? 'Un altre model (Pixel, Motorola, Oppo, plegables…) o no ho sé' : 'Otro modelo (Pixel, Motorola, Oppo, plegables…) o no lo sé';
+    modelSel.innerHTML = `<option value="otro">${otro}</option>` + MODELS.map(gr =>
+      `<optgroup label="${gr.g}">${gr.m.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</optgroup>`).join('');
+    modelSel.value = calc.model;
+  };
   const renderTiers = () => {
-    const show = !!CALC[calc.app].faults[calc.fault].tiers;
+    const scr = !!CALC[calc.app].faults[calc.fault].tiers;
+    const show = scr && !modelOf(calc.model);
+    $('#q-model').hidden = !scr;
     $('#q-tier').hidden = !show;
-    $('#age-n').textContent = show ? '4' : '3';
+    $('#age-n').textContent = show ? '5' : scr ? '4' : '3';
     if (!show) return;
     tiersBox.innerHTML = TIERS.map(t =>
       `<button type="button" class="tier" role="radio" data-tier="${t.k}" aria-checked="${t.k === calc.tier}"><b>${t.name[lang]}</b><small>${t.ex[lang]}</small></button>`).join('');
@@ -1039,10 +1115,24 @@ footer a{color:#fff}
     const scr = !!r.f.orig;
     $('#o-scr').hidden = !scr;
     if (scr) {
-      $('#o-comp').textContent = `${r.f.comp[0]}–${eur(r.f.comp[1])}`;
+      const ca = lang === 'ca', brand = r.f.brand;
+      $('#o-comp').textContent = r.f.comp ? `${r.f.comp[0]}–${eur(r.f.comp[1])}` : '—';
+      $('#o-comp-box').classList.toggle('na', !r.f.comp);
+      $('#o-comp-n').textContent = !r.f.comp
+        ? (ca ? "Encara no n'hi ha de bona qualitat per a aquest model." : 'Aún no hay de buena calidad para este modelo.')
+        : brand === 'Apple'
+        ? (ca ? "Bona imatge i més barata. Surt l'avís «Peça desconeguda»." : 'Buena imagen y más barata. Sale el aviso «Pieza desconocida».')
+        : brand
+        ? (ca ? 'Bona imatge i més barata. Mateixos 12 mesos de garantia.' : 'Buena imagen y más barata. Mismos 12 meses de garantía.')
+        : (ca ? "Bona imatge i més barata. A l'iPhone surt l'avís «Peça desconeguda»." : 'Buena imagen y más barata. En el iPhone sale el aviso «Pieza desconocida».');
       $('#o-orig').textContent = `${r.f.orig[0]}–${eur(r.f.orig[1])}`;
+      const of = r.f.of ? (r.f.of.length > 1 ? `${r.f.of[0]}–${eur(r.f.of[1])}` : eur(r.f.of[0])) : '';
+      $('#o-orig-n').textContent = of
+        ? (ca ? `La mateixa de fàbrica, sense avisos. Al servei oficial ${/^[aeiou]/i.test(r.f.brand) ? "d'" : 'de '}${r.f.brand}: ${of}.` : `La misma de fábrica, sin avisos. En el servicio oficial de ${r.f.brand}: ${of}.`)
+        : (ca ? 'La mateixa que portava de fàbrica, sense avisos.' : 'La misma que llevaba de fábrica, sin avisos.');
     }
-    $('#o-rep').textContent = scr ? `${lang === 'ca' ? 'des de' : 'desde'} ${eur(r.f.comp[0])}` : `${r.f.min}–${eur(r.f.max)}`;
+    const low = scr ? (r.f.comp || r.f.orig)[0] : 0;
+    $('#o-rep').textContent = scr ? `${lang === 'ca' ? 'des de' : 'desde'} ${eur(low)}` : `${r.f.min}–${eur(r.f.max)}`;
     $('#o-new').textContent = eur(r.nou);
     $('#o-war').hidden = calc.age >= 3;
     const save = Math.max(0, r.nou - r.mid);
@@ -1050,8 +1140,9 @@ footer a{color:#fff}
     $('#o-kg').textContent = r.d.kg < 1 ? `≈ ${Math.round(r.d.kg * 1000)} g` : `≈ ${r.d.kg} kg`;
     refreshLinks();
   };
-  const renderCalc = () => { renderApps(); renderFaults(); renderTiers(); update(); };
+  const renderCalc = () => { renderApps(); renderFaults(); renderModels(); renderTiers(); update(); };
   ageIn.addEventListener('input', () => { calc.age = +ageIn.value; update(); });
+  modelSel.addEventListener('change', () => { calc.model = modelSel.value; renderTiers(); update(); });
   // Fletxes de teclat dins dels grups de ràdio
   [appsBox, faultsBox, tiersBox].forEach(box => box.addEventListener('keydown', e => {
     if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
