@@ -232,6 +232,7 @@
     var esperando = T.filter(function (t) { return t.estado === 'borrador'; }).length;
     var buscando = T.filter(function (t) { return t.estado === 'publicado'; }).length;
     var curso = T.filter(function (t) { return t.estado === 'asignado'; }).length;
+    var senales = T.filter(senalPendiente).length;
     var sinConf = T.filter(function (t) { return t.estado === 'terminado' && !t.cliente_confirma; }).length;
     var debes = E.pagos.filter(function (p) { return p.estado === 'pendiente'; }).reduce(function (s, p) { return s + Number(p.importe); }, 0);
     var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
@@ -241,13 +242,14 @@
     return '<div class="head"><div><h1>Hola, ' + esc((E.perfil.nombre || '').split(' ')[0] || 'admin') + '</h1><p>Esto es lo que necesita tu atención hoy.</p></div>' +
       '<button type="button" class="btn btn-green" data-nuevo>' + ic('plus') + 'Nuevo trabajo</button></div>' +
       '<div class="kpis">' + k('whatsapp', E.entradas.filter(waPendiente).length, 'Clientes de WhatsApp por atender', true) + k('tecnicos', n.tecnicos, 'Técnicos por aprobar', true) + k('cambios', n.cambios, 'Cambios de avería por revisar', true) +
-      k('trabajos', esperando, 'Presupuestos esperando al cliente') + k('trabajos', buscando, 'Trabajos buscando técnico', true) +
+      k('trabajos', esperando, 'Presupuestos esperando al cliente') + k('trabajos', buscando, 'Trabajos buscando técnico', true) + (senales ? k('trabajos', senales, 'Señales por cobrar', true) : '') +
       k('trabajos', curso, 'Reparaciones en curso') + k('trabajos', sinConf, 'Terminados sin confirmar') +
       '<button type="button" class="kpi" data-ir="pagos"><b>' + eur(debes) + '</b><span>Por pagar a técnicos (+ IVA)</span></button>' +
       '<div class="kpi"><b>' + eur(facturado) + '</b><span>Reparaciones terminadas este mes (' + hechosMes.length + ')</span></div></div>' +
       '<div class="card"><h3 style="font-size:16px">Cómo funciona</h3><ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">' +
       '<li>Un cliente te escribe por WhatsApp: el asistente le pregunta aparato, avería, modelo, vídeo y barrio, y te deja en <b>WhatsApp</b> la propuesta de diagnóstico. Ábrelo, revisa y pulsa <b>Crear trabajo</b> (o usa <b>Nuevo trabajo</b> si te llega por otro lado).</li>' +
       '<li>Envíale el enlace de su ficha por WhatsApp (botón verde). Cuando <b>acepta el precio</b>, el trabajo sale solo a los técnicos de su zona.</li>' +
+      '<li>Si hay que encargar la pieza, el cliente ve cuánto suele tardar antes de aceptar. Si es cara, pídele la <b>señal</b> y márcala como pagada: hasta entonces el técnico no la encarga. Cuando el técnico dice qué día la tiene, avisa al cliente desde el trabajo.</li>' +
       '<li>Si un técnico dice que la avería es otra, te llega a <b>Cambios de avería</b>: pones el precio y se lo mandas al cliente.</li>' +
       '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>';
   }
@@ -366,6 +368,7 @@
         (pr.averia_manual ? '<p class="small"><b>Según el manual de averías:</b> ' + esc(pr.averia_manual) + '</p>' : '') +
         (pr.pieza ? '<p class="small"><b>Pieza que tiene que cambiar el técnico:</b> ' + esc(pr.pieza) + '</p>' : '') +
         (pr.pieza_referencia ? '<p class="small"><b>Para pedir la pieza exacta:</b> ' + esc(pr.pieza_referencia) + '</p>' : '') +
+        (P.llevaPieza(pr.pieza) ? '<p class="small"><b>Si hay que encargarla:</b> ' + esc(P.textoPlazo(plazoPieza(pr.aparato || bd.aparato, pr.pieza, pr.averia_manual), true)) + '</p>' : '') +
         (pr.sonido ? '<p class="small"><b>Lo que se oye:</b> ' + esc(pr.sonido) + '</p>' : '') +
         (pr.explicacion ? '<p class="small">' + esc(pr.explicacion) + '</p>' : '') +
         (pr.preguntar ? '<p class="small"><b>Pregúntale:</b> ' + esc(pr.preguntar) + '</p>' : '') + '</div>'
@@ -417,7 +420,7 @@
       descripcion: textos.join('\n').slice(0, 1000), video_path: vid ? vid.media_path : null,
       aparato: pr.aparato || bd.aparato && bd.aparato !== 'otro' && bd.aparato || '', marca_modelo: pr.marca_modelo || bd.modelo_n || '',
       tarifa_id: pr.tarifa_id || null, diagnostico: pr.diagnostico || '', opciones: pr.opciones || null,
-      pieza: pr.pieza || '', pieza_ref: pr.pieza_referencia || '',
+      pieza: pr.pieza || '', pieza_ref: pr.pieza_referencia || '', averia_manual: pr.averia_manual || '',
       ia_revision: x.propuesta && x.propuesta.revision_id || null, ia_tarifa: x.propuesta && x.propuesta.tarifa_id || null,
       edad: bd.edad == null ? null : bd.edad, barrio: barrio && barrio !== direccion ? barrio.slice(0, 80) : '', zona: zonaDe(barrio + ' ' + direccion)
     };
@@ -474,7 +477,8 @@
         var pv = E.privado[t.id] || {}, te = tec(t.tecnico_id), a = P.aparato(t.aparato);
         var cambio = E.cambios.some(function (c) { return c.trabajo_id === t.id && c.estado === 'pendiente'; });
         return '<tr data-trabajo="' + t.id + '"><td>' + t.id + '</td><td><b>' + esc(a.n) + (t.marca_modelo ? ' · ' + esc(t.marca_modelo) : '') + '</b><small>' + esc(pv.nombre || 'Sin datos del cliente') + ' · ' + P.fecha(t.creado) + '</small></td>' +
-          '<td class="opt-col">' + esc(t.zona) + '</td><td>' + tagEstado(t.estado) + (cambio ? ' <span class="tagp red">Cambio</span>' : '') + (t.estado === 'terminado' && t.cliente_confirma ? ' <span class="tagp">Confirmado</span>' : '') + '</td>' +
+          '<td class="opt-col">' + esc(t.zona) + '</td><td>' + tagEstado(t.estado) + (cambio ? ' <span class="tagp red">Cambio</span>' : '') + (senalPendiente(t) ? ' <span class="tagp amber">Señal pendiente</span>' : '') +
+          (t.estado === 'asignado' && P.llevaPieza(t.pieza_txt) && t.pieza_llega > P.hoyMadrid() ? ' <span class="tagp grey">Pieza ' + P.fecha(t.pieza_llega + 'T12:00:00') + '</span>' : '') + (t.estado === 'terminado' && t.cliente_confirma ? ' <span class="tagp">Confirmado</span>' : '') + '</td>' +
           '<td class="opt-col">' + esc(te ? te.nombre : '—') + '</td><td class="num"><b>' + eur(t.precio) + '</b>' + (eligiendo(t) ? '<small>o ' + eur(t.alt_precio) + '</small>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -482,12 +486,67 @@
   // ¿Tiene dos opciones y el cliente aún no ha elegido?
   function eligiendo(t) { return !!(t.alt_precio && !t.presupuesto_aceptado); }
 
+  // ---------- Pieza: cuánto tarda, qué día la tiene el técnico y señal ----------
+  var SENAL_DESDE = 50;   // a partir de este coste de pieza, el panel propone pedir señal
+  var OPC_DIAS = [['', 'No hace falta encargarla'], ['0', 'Se compra el mismo día'], ['2', '1 o 2 días'], ['4', '3 o 4 días'], ['7', 'Hasta una semana'], ['14', 'Más de una semana']];
+  function opcionDias(n) { return n == null || n === '' ? '' : n <= 0 ? '0' : n <= 2 ? '2' : n <= 4 ? '4' : n <= 7 ? '7' : '14'; }
+  function limpio(t) { return sinAcentos(t).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // Cuánto suele tardar: lo del catálogo de piezas (si la encuentra) o, si no, según el tipo de pieza
+  function plazoPieza(aparato, pieza, averia) {
+    if (!P.llevaPieza(pieza)) return null;
+    var k = limpio(pieza), ka = limpio(averia || '');
+    var cands = E.piezas.filter(function (p) { return p.aparato === aparato && p.plazo_dias != null; });
+    var m = cands.filter(function (p) { var n = limpio(p.nombre); return n.length > 3 && (k.indexOf(n) >= 0 || n.indexOf(k) >= 0); });
+    if (!m.length && ka.length > 3) m = cands.filter(function (p) {
+      return (p.para || []).some(function (x) { var c = limpio(x); return c.length > 3 && (c === ka || ka.indexOf(c + ' ') === 0 || c.indexOf(ka + ' ') === 0); });
+    });
+    if (m.length) return Math.max.apply(null, m.map(function (p) { return p.plazo_dias; }));
+    if (/placa|modulo|electronic|programador/.test(k)) return 7;
+    if (/original/.test(k)) return 5;
+    return 2;
+  }
+  function sugerirSenal(coste) { var c = Number(coste || 0); return c >= SENAL_DESDE ? Math.ceil(c / 5) * 5 : 0; }
+  // «ya la tiene» o «el jueves 21 de diciembre»
+  function diaPieza(d) { return !d ? '' : d <= P.hoyMadrid() ? 'ya la tiene' : 'el ' + P.diaBonito(d); }
+  function senalPendiente(t) { return Number(t.senal) > 0 && !t.senal_pagada && ['publicado', 'asignado'].indexOf(t.estado) >= 0; }
+  // Lo que se le dice al cliente de la pieza con el precio
+  function textoPiezaCliente(t) {
+    var s = '';
+    if (t.pieza_dias > 0) s += ' La pieza hay que encargarla: ' + P.textoPlazo(t.pieza_dias, true) + ', y el técnico te confirmará el día.';
+    if (Number(t.senal) > 0) s += ' Para encargarla te pediremos una señal de ' + eur(t.senal) + ', que se descuenta del precio.';
+    return s;
+  }
+  function botonWa(pv, texto, etiqueta) {
+    return pv.telefono ? '<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(texto) + '">' + ic('wa') + esc(etiqueta) + '</a>' : '';
+  }
+  function bloquePieza(t, pv) {
+    var lleva = P.llevaPieza(t.pieza_txt), senal = Number(t.senal) > 0;
+    if (!lleva && !senal && !t.pieza_puesta) return '';
+    var filas = [['Plazo de la pieza', esc(P.textoPlazo(t.pieza_dias))]], acc = [];
+    if (senal) {
+      filas.push(['Señal', eur(t.senal) + (t.senal_pagada ? ' · pagada el ' + P.fecha(t.senal_pagada) : ' · <b style="color:var(--red)">pendiente</b>')]);
+      if (senalPendiente(t)) acc.push(botonWa(pv, textoWhatsApp(t, pv, 'senal'), 'Pedirle la señal'),
+        '<button type="button" class="btn btn-ghost btn-sm" data-acc="senal">' + ic('check') + 'Ya ha pagado la señal</button>');
+    }
+    if (lleva && t.tecnico_id && ['asignado', 'terminado', 'cobrado'].indexOf(t.estado) >= 0) {
+      filas.push(['El técnico la tiene', esc(t.pieza_llega ? diaPieza(t.pieza_llega) : 'Aún no lo ha dicho')]);
+      if (t.pieza_llega && t.estado === 'asignado') acc.push(botonWa(pv, textoWhatsApp(t, pv, 'pieza'), 'Avisar al cliente del día'));
+    }
+    if (t.pieza_puesta) filas.push(['Pieza puesta', esc(t.pieza_puesta)]);
+    if (t.foto_pieza_path) acc.push('<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_pieza_path) + '">' + ic('camera') + 'Ver la foto de la pieza</button>');
+    return '<div class="blk"><h4>Pieza</h4><dl class="kv">' + filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
+      (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : '') + '</div>';
+  }
+
   function textoWhatsApp(t, pv, tipo) {
     var nombre = (pv.nombre || '').split(' ')[0];
     var enlace = FICHA + t.token_ficha;
     if (tipo === 'cambio') return 'Hola ' + nombre + ', el técnico ha encontrado una avería distinta en tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Aquí tienes el nuevo precio cerrado para que decidas: ' + enlace;
-    if (eligiendo(t)) return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Tienes dos opciones con precio cerrado y 12 meses de garantía: ' + t.opcion.toLowerCase() + ' (' + eur(t.precio) + ')' + (/^h?o/i.test(t.alt_opcion) ? ' u ' : ' o ') + t.alt_opcion.toLowerCase() + ' (' + eur(t.alt_precio) + '). Puedes elegir aquí: ' + enlace;
-    return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' con el precio cerrado y 12 meses de garantía. Puedes verlo y aceptarlo aquí: ' + enlace;
+    if (tipo === 'pieza') return 'Hola ' + nombre + ', ' + (t.pieza_llega <= P.hoyMadrid() ? 'el técnico ya tiene la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() : 'la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' llega ' + diaPieza(t.pieza_llega)) +
+      '. El técnico te llamará para quedar. Puedes seguirlo aquí: ' + enlace;
+    if (tipo === 'senal') return 'Hola ' + nombre + ', para encargar la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' necesitamos la señal de ' + eur(t.senal) + ', que se descuenta del precio final. ';
+    if (eligiendo(t)) return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Tienes dos opciones con precio cerrado y 12 meses de garantía: ' + t.opcion.toLowerCase() + ' (' + eur(t.precio) + ')' + (/^h?o/i.test(t.alt_opcion) ? ' u ' : ' o ') + t.alt_opcion.toLowerCase() + ' (' + eur(t.alt_precio) + ').' + textoPiezaCliente(t) + ' Puedes elegir aquí: ' + enlace;
+    return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' con el precio cerrado y 12 meses de garantía.' + textoPiezaCliente(t) + ' Puedes verlo y aceptarlo aquí: ' + enlace;
   }
   function botonesFicha(t, pv, tipo) {
     var enlace = FICHA + t.token_ficha;
@@ -526,6 +585,7 @@
             t.pieza_txt ? esc(t.pieza_txt) + (Number(t.pieza_coste) ? ' (~' + eur(t.pieza_coste) + ')' : '') : '',
             t.tiempo ? esc(t.tiempo) : ''
           ].filter(Boolean).join(' · ') + '</p></div>') +
+      bloquePieza(t, pv) +
       '<div class="blk"><h4>Técnico</h4><p>' + (te ? '<b>' + esc(te.nombre) + '</b> · <a href="https://wa.me/' + P.waNumero(te.telefono) + '" target="_blank" rel="noopener">' + esc(te.telefono || '') + '</a>' : 'Sin técnico todavía') + '</p>' +
       (t.foto_final_path ? '<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_final_path) + '">' + ic('camera') + 'Ver la foto final</button>' : '') + '</div>' +
       (cambios.length ? '<div class="blk"><h4>Cambios de avería</h4>' + cambios.map(function (c) {
@@ -560,8 +620,9 @@
       precio: t.alt_precio, opcion: t.alt_opcion, pieza_txt: t.alt_pieza_txt, pieza_coste: t.alt_pieza_coste,
       alt_precio: t.precio, alt_opcion: t.opcion, alt_pieza_txt: t.pieza_txt, alt_pieza_coste: t.pieza_coste};
     if (acc === 'despublicar') cambios = {estado: 'borrador'};
-    if (acc === 'reasignar') { cambios = {estado: 'publicado', tecnico_id: null, asignado: null, publicado: ahora}; pregunta = 'El técnico dejará de ver este trabajo y volverá a salir a los técnicos de la zona. ¿Seguimos?'; }
+    if (acc === 'reasignar') { cambios = {estado: 'publicado', tecnico_id: null, asignado: null, publicado: ahora, pieza_llega: null}; pregunta = 'El técnico dejará de ver este trabajo y volverá a salir a los técnicos de la zona. ¿Seguimos?'; }
     if (acc === 'confirmar') cambios = {cliente_confirma: ahora};
+    if (acc === 'senal') { cambios = {senal_pagada: ahora}; pregunta = '¿Confirmas que el cliente ha pagado la señal de ' + eur(t.senal) + '? El técnico ya podrá encargar la pieza.'; }
     if (acc === 'cancelar') { cambios = {estado: 'cancelado'}; pregunta = '¿Cancelar este trabajo? El cliente verá la ficha como cerrada.'; }
     if (!cambios || (pregunta && !window.confirm(pregunta))) return;
     P.conBoton(b, async function () {
@@ -617,6 +678,11 @@
       '<div class="grid2"><div class="field"><label for="n-aprecio">Precio de la opción 2 (IVA incl.)</label><input id="n-aprecio" type="number" step="0.01" min="1" value="' + esc(t.alt_precio || '') + '"><span class="hint" id="n-acobra"></span></div>' +
       '<div class="field"><label for="n-apieza">Pieza de la opción 2</label><input id="n-apieza" maxlength="120" value="' + esc(t.alt_pieza_txt || '') + '"></div></div>' +
       '<div class="grid2"><div class="field"><label for="n-apcoste">Coste de la pieza 2 (aprox.)</label><input id="n-apcoste" type="number" step="0.01" min="0" value="' + esc(t.alt_pieza_coste || 0) + '"></div><div></div></div></div>' +
+      '<div class="blk"><h4>Si hay que encargar la pieza</h4></div>' +
+      '<div class="grid2"><div class="field"><label for="n-pdias">¿Cuánto suele tardar?</label><select id="n-pdias">' + OPC_DIAS.map(function (o) { return '<option value="' + o[0] + '"' + (opcionDias(t.pieza_dias) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<span class="hint">El cliente lo ve antes de aceptar el precio. El técnico le confirma el día.</span></div>' +
+      '<div class="field"><label for="n-senal">Señal para encargarla (€)</label><input id="n-senal" type="number" step="0.01" min="0" value="' + esc(t.senal || 0) + '">' +
+      '<span class="hint">Se descuenta del precio. 0 = sin señal. Hasta que la marques como pagada, el técnico no encarga la pieza.</span></div></div>' +
       '<div class="acciones"><button type="submit" class="btn btn-green" data-modo="borrador">' + ic('share') + (ed ? 'Guardar' : 'Guardar y enviar el precio al cliente') + '</button>' +
       (ed ? '' : '<button type="submit" class="btn btn-ghost" data-modo="publicar">Ya lo aceptó: publicar a técnicos</button>') + '</div></form>', ed ? 'Editar trabajo' : 'Nuevo trabajo');
     leerVideo = P.campoArchivo(s.querySelector('#n-video'), {texto: 'Subir vídeo o foto'});
@@ -680,6 +746,20 @@
       var notas = s.querySelector('#n-notas');
       if (!notas.value) notas.value = ('Pieza: ' + pre.pieza + (pre.pieza_ref ? '. Para pedirla: ' + pre.pieza_ref : '')).slice(0, 300);
     }
+    // Plazo y señal: se proponen solos según la pieza, hasta que los cambias a mano
+    var pdias = s.querySelector('#n-pdias'), senalI = s.querySelector('#n-senal'), tocadoDias = ed, tocadoSenal = ed;
+    function sugerirPieza() {
+      var piezas = [s.querySelector('#n-pieza').value], costes = [Number(s.querySelector('#n-pcoste').value || 0)];
+      if (dosOp.checked) { piezas.push(s.querySelector('#n-apieza').value); costes.push(Number(s.querySelector('#n-apcoste').value || 0)); }
+      var dias = piezas.map(function (x) { return plazoPieza(ap.value, x, pre && pre.averia_manual); }).filter(function (n) { return n != null; });
+      if (!tocadoDias) pdias.value = opcionDias(dias.length ? Math.max.apply(null, dias) : null);
+      if (!tocadoSenal) senalI.value = pdias.value && pdias.value !== '0' ? sugerirSenal(Math.min.apply(null, costes)) : 0;
+    }
+    pdias.addEventListener('change', function () { tocadoDias = true; sugerirPieza(); });
+    senalI.addEventListener('input', function () { tocadoSenal = true; });
+    ['n-pieza', 'n-pcoste', 'n-apieza', 'n-apcoste'].forEach(function (id) { s.querySelector('#' + id).addEventListener('input', sugerirPieza); });
+    [ap, sel, dosOp].forEach(function (x) { x.addEventListener('change', sugerirPieza); });
+    sugerirPieza();
     var modo = 'borrador';
     s.querySelectorAll('[data-modo]').forEach(function (b) { b.addEventListener('click', function () { modo = b.getAttribute('data-modo'); }); });
     s.querySelector('#f-trabajo').addEventListener('submit', function (e) {
@@ -692,8 +772,10 @@
           aparato: v('n-ap'), marca_modelo: v('n-mm') || null, edad: v('n-edad') === '' ? null : Number(v('n-edad')),
           descripcion_cliente: v('n-desc') || null, diagnostico: v('n-diag'), precio: Number(v('n-precio')),
           tiempo: v('n-tiempo') || null, pieza_txt: v('n-pieza') || null, pieza_coste: Number(v('n-pcoste') || 0),
-          zona: v('n-zona'), barrio: v('n-barrio') || null, franja: v('n-franja') || null
+          zona: v('n-zona'), barrio: v('n-barrio') || null, franja: v('n-franja') || null,
+          pieza_dias: pdias.value === '' ? null : Number(pdias.value), senal: Number(v('n-senal') || 0)
         };
+        if (datos.senal > Math.min(datos.precio, dosOp.checked ? Number(v('n-aprecio')) : Infinity)) throw new Error('La señal no puede ser mayor que el precio.');
         if (dosOp.checked) {
           if (modo === 'publicar') throw new Error('Si el cliente ya ha elegido, desmarca «Dar a elegir» y deja solo la opción que eligió.');
           if (Number(v('n-aprecio')) === Number(v('n-precio'))) throw new Error('Las dos opciones tienen el mismo precio. Revisa la opción 2.');
@@ -889,7 +971,8 @@
     return '<div class="pz-row" data-pz-fila data-texto="' + esc((p.nombre + ' ' + p.buscar + ' ' + (p.para || []).join(' ')).toLowerCase()) + '">' +
       '<div class="pz-nom"><b>' + esc(p.nombre) + '</b>' + (p.calidad ? ' <span class="tagp grey">' + (p.calidad === 'original' ? 'Original' : 'Compatible') + '</span>' : '') +
         ((p.para || []).length ? '<small>Para: ' + esc(p.para.join(' · ')) + '</small>' : '') + (p.notas ? '<small>' + esc(p.notas) + '</small>' : '') + '</div>' +
-      '<div class="pz-dato" title="' + esc(p.fuente || '') + '"><small>En tiendas</small>' + rangoEur(p.precio_min, p.precio_max) + '</div>' +
+      '<div class="pz-dato" title="' + esc(p.fuente || '') + '"><small>En tiendas</small>' + rangoEur(p.precio_min, p.precio_max) +
+        (p.plazo_dias != null ? '<small>' + (p.plazo_dias === 0 ? 'En el día' : 'Tarda ' + p.plazo_dias + (p.plazo_dias === 1 ? ' día' : ' días')) + '</small>' : '') + '</div>' +
       '<div class="pz-dato"><small>Tu precio</small>' + tuyo + '</div>' +
       '<div class="pz-donde"><small>Dónde buscarla</small><div class="filtros">' + proveedoresDe(p).map(function (v) { return enlaceProveedor(v, p); }).join('') + '</div></div>' +
       '<div><button type="button" class="btn btn-ghost btn-sm" data-editar-pz="' + p.id + '">' + (p.precio_compra != null ? 'Cambiar' : 'Apuntar precio') + '</button></div></div>';
@@ -939,6 +1022,8 @@
       '<div class="grid2"><div class="field"><label for="pz-precio">Tu precio de compra (€)</label><input id="pz-precio" type="number" step="0.01" min="0" value="' + (p.precio_compra == null ? '' : esc(p.precio_compra)) + '"></div>' +
       '<div class="field"><label for="pz-prov">Dónde la compras</label><select id="pz-prov"><option value="">—</option>' +
         E.proveedores.map(function (v) { return '<option value="' + v.id + '"' + (v.id === p.proveedor_id ? ' selected' : '') + '>' + esc(v.nombre) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field"><label for="pz-plazo">Días que suele tardar en llegar</label><input id="pz-plazo" type="number" min="0" max="60" step="1" value="' + (p.plazo_dias == null ? '' : esc(p.plazo_dias)) + '">' +
+        '<span class="hint">0 = se compra el mismo día en Barcelona. Con esto el panel le dice al cliente cuánto suele tardar.</span></div>' +
       '<div class="field"><label for="pz-url">Enlace de la pieza (opcional)</label><input id="pz-url" type="url" maxlength="500" placeholder="https://…" value="' + esc(p.url || '') + '"></div>' +
       '<div class="field"><label for="pz-notas">Notas: referencia, plazo, calidad…</label><textarea id="pz-notas" maxlength="600">' + esc(p.notas || '') + '</textarea></div>' +
       (p.referencia ? '<p class="small"><b>Para dar con la pieza exacta:</b> ' + esc(p.referencia) + '</p>' : '') +
@@ -952,6 +1037,7 @@
       P.conBoton(e.target.querySelector('button[type=submit]'), async function () {
         var r = await sb.from('piezas').update({precio_compra: v('pz-precio') === '' ? null : Number(v('pz-precio')),
           proveedor_id: v('pz-prov') ? Number(v('pz-prov')) : null, url: url || null, notas: v('pz-notas') || null,
+          plazo_dias: v('pz-plazo') === '' ? null : Math.max(0, Math.min(60, Math.round(Number(v('pz-plazo'))))),
           revisado: new Date().toISOString().slice(0, 10)}).eq('id', id);
         if (r.error) throw r.error;
       }).then(function () { P.cerrarHoja(); P.aviso('Guardado.'); return cargar(); }).catch(function () {});

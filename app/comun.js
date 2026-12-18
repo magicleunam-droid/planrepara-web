@@ -135,6 +135,21 @@
       neto: Math.round((cobras - pz / aj.iva) * 100) / 100};
   }
 
+  // ---------- La pieza: cuánto suele tardar y qué día la tiene el técnico ----------
+  function llevaPieza(txt) { return !!txt && !/^\s*sin pieza/i.test(txt); }
+  // 0 → «Se compra el mismo día»; 3 → «Suele tardar 3 o 4 días»
+  function textoPlazo(n, minuscula) {
+    var t = n == null || n === '' ? 'No hace falta encargarla' : Number(n) === 0 ? 'Se compra el mismo día'
+      : n <= 2 ? 'Suele tardar 1 o 2 días' : n <= 4 ? 'Suele tardar 3 o 4 días' : n <= 7 ? 'Suele tardar hasta una semana' : 'Puede tardar más de una semana';
+    return minuscula ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  }
+  // Hoy en Barcelona, como «2026-12-21»
+  function hoyMadrid() { return new Date().toLocaleDateString('en-CA', {timeZone: 'Europe/Madrid'}); }
+  // «2026-12-21» → «jueves 21 de diciembre»
+  function diaBonito(d) {
+    return d ? new Date(d + 'T12:00:00').toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}).replace(',', '') : '';
+  }
+
   var toastTimer;
   function aviso(msg, esError) {
     var t = document.getElementById('pr-toast');
@@ -384,6 +399,7 @@
     sb: sb, ZONAS: ZONAS, APARATOS: APARATOS, DIAS: DIAS, WHATSAPP: WHATSAPP_PR,
     esc: esc, eur: eur, ic: ic, aparato: aparato, fecha: fecha, iniciales: iniciales, telLimpio: telLimpio,
     waNumero: waNumero, mapa: mapa, cobroTecnico: cobroTecnico, desglose: desglose,
+    llevaPieza: llevaPieza, textoPlazo: textoPlazo, hoyMadrid: hoyMadrid, diaBonito: diaBonito,
     aviso: aviso, abrirHoja: abrirHoja, cerrarHoja: cerrarHoja, cabeceraHoja: cabeceraHoja, conBoton: conBoton,
     traducir: traducir, subir: subir, enlaceTemporal: enlaceTemporal, esVideo: esVideo, campoArchivo: campoArchivo,
     acceso: acceso, recuperacionPendiente: recuperacionPendiente
