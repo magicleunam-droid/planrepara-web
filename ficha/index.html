@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tu reparación · Plan Repara</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#02203C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../app/base.css">
+<style>
+body{background:var(--bg)}
+.fi{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.fi-top{background:var(--navy);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 54px;display:grid;gap:14px}
+.fi-top .brand{font-size:18px}
+.fi-top .brand svg{width:34px;height:34px}
+.fi-top h1{font-size:24px;line-height:1.2}
+.fi-top p{color:#C9D6E3;font-size:15px}
+.fi-main{flex:1;padding:0 14px 28px;margin-top:-38px;display:grid;gap:12px;align-content:start}
+.fi .card{font-size:15.5px}
+.big-price{display:grid;gap:4px;text-align:center;padding:6px 0}
+.big-price small{color:var(--muted);font-size:13.5px}
+.big-price b{font:800 40px/1 var(--display);letter-spacing:-.02em;color:var(--navy)}
+.big-price s{color:var(--muted);font-size:16px}
+.incl{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.incl li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.incl svg{width:22px;height:22px;color:var(--green-ink)}
+.track{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:11.5px;font-weight:600;color:var(--muted)}
+.track span{display:grid;justify-items:center;gap:6px}
+.track i{width:30px;height:30px;border-radius:50%;background:#E4EAF0;display:grid;place-items:center;font:700 13px/1 var(--display);font-style:normal;color:var(--muted)}
+.track i svg{width:15px;height:15px}
+.track .ok i{background:var(--green);color:#fff}
+.track .now i{background:var(--navy);color:#fff;box-shadow:0 0 0 4px rgba(2,32,60,.15)}
+.track .ok,.track .now{color:var(--navy)}
+.fi .btn{min-height:54px;font-size:16.5px}
+.fi-foot{text-align:center;font-size:12.5px;color:var(--muted);padding:6px 20px 24px}
+.fi-foot a{color:inherit}
+.hl{background:#FFF8EA;border:1.5px solid #F3C77B;border-radius:18px;padding:16px;display:grid;gap:10px}
+.hl h2{font-size:18px}
+.opc{display:grid;gap:10px}
+.opc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.opc-n{font:700 17px/1.25 var(--display);color:var(--navy)}
+.opc-p{font:800 30px/1 var(--display);letter-spacing:-.02em;color:var(--navy);white-space:nowrap}
+.opc p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.opc-tag{justify-self:start;font-size:12px;font-weight:700;color:var(--green-ink);background:var(--green-soft);border-radius:999px;padding:3px 10px}
+.elegida{margin:0;font-size:14px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div id="raiz"><div class="loading"><span class="spin" aria-label="Cargando"></span></div></div>
+<script>
+  // El enlace de la ficha es planrepara.com/ficha/#<código>. Lo leemos antes de cargar nada más.
+  window.FICHA_TOKEN = decodeURIComponent(location.hash.replace(/^#/, '').replace(/^t=/, '')).replace(/[^A-Za-z0-9_-]/g, '');
+</script>
+<script src="../app/supabase.js"></script>
+<script src="../app/comun.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PR, sb = P.sb, esc = P.esc, ic = P.ic, eur = P.eur;
+  var raiz = document.getElementById('raiz'), token = window.FICHA_TOKEN;
+  var WA = 'https://wa.me/' + P.WHATSAPP;
+
+  function marco(titulo, sub, cuerpo) {
+    raiz.innerHTML = '<div class="fi"><header class="fi-top"><a class="brand" href="/" style="color:#fff;text-decoration:none"><svg aria-hidden="true"><use href="#logo"/></svg><span>Plan <span class="r">Repara</span></span></a>' +
+      '<div><h1>' + titulo + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></header><main class="fi-main">' + cuerpo + '</main>' +
+      '<footer class="fi-foot">¿Dudas? <a href="' + WA + '">Escríbenos por WhatsApp</a> · Plan Repara · planrepara.com</footer></div>';
+  }
+  function botonWa(txt, mensaje) {
+    return '<a class="btn btn-ghost btn-block" href="' + WA + (mensaje ? '?text=' + encodeURIComponent(mensaje) : '') + '">' + ic('wa') + esc(txt) + '</a>';
+  }
+  function seguimiento(paso) {
+    var pasos = ['Precio', 'Técnico', 'Reparación', 'Garantía'];
+    return '<div class="card"><div class="track">' + pasos.map(function (p, i) {
+      var c = i < paso ? 'ok' : (i === paso ? 'now' : '');
+      return '<span class="' + c + '"><i>' + (i < paso ? ic('check') : i + 1) + '</i>' + p + '</span>';
+    }).join('') + '</div></div>';
+  }
+  function cabeceraAparato(f) {
+    var a = P.aparato(f.aparato);
+    return '<div class="job-head"><span class="ic">' + ic(a.i) + '</span><div><h3>' + esc(a.n) + (f.marca_modelo ? ' · ' + esc(f.marca_modelo) : '') + '</h3>' +
+      (f.barrio ? '<small>' + esc(f.barrio) + '</small>' : '') + '</div></div>';
+  }
+  // Si eligió entre dos opciones, recordarle cuál
+  function elegida(f) { return f.opcion ? '<p class="elegida">Has elegido: <b>' + esc(f.opcion) + '</b></p>' : ''; }
+  var INCLUYE ='<ul class="incl"><li>' + ic('check') + '<span><b>Precio cerrado:</b> pieza, mano de obra y desplazamiento. No pagas nada más.</span></li>' +
+    '<li>' + ic('check') + '<span><b>Pagas cuando funciona:</b> cuando el técnico termina y compruebas que todo va bien.</span></li>' +
+    '<li>' + ic('check') + '<span><b>12 meses de garantía</b> en la reparación.</span></li>' +
+    '<li>' + ic('check') + '<span>Si al abrirlo la avería es otra, te preguntamos antes. <b>Si no aceptas, no pagas nada.</b></span></li>' +
+    '<li>' + ic('check') + '<span><b>Nada en mano al técnico:</b> el pago es siempre con Plan Repara. Si te pide dinero o te ofrece algo aparte, escríbenos.</span></li></ul>';
+
+  // Antes de aceptar: si hay que encargar la pieza, cuánto suele tardar y la señal
+  function piezaAntes(f) {
+    var senal = Number(f.senal) > 0, txt = '';
+    if (f.pieza_dias > 0) txt += P.textoPlazo(f.pieza_dias) + '. El técnico te confirmará el día en cuanto la pida.';
+    if (senal) txt += (txt ? ' ' : '') + 'Para encargarla te pediremos una señal de ' + eur(f.senal) + ', que se descuenta del precio. Si al final no se puede reparar, te la devolvemos.';
+    return txt ? '<div class="pending">' + ic('cal') + '<div><b>Hay que encargar la pieza</b><small>' + esc(txt) + '</small></div></div>' : '';
+  }
+  function frasePago(f) {
+    return Number(f.senal) > 0 ? 'Aceptar no te compromete a pagar nada ahora: te pediremos la señal por WhatsApp y el resto cuando funcione.'
+      : 'Aceptar no te compromete a pagar nada ahora. Pagas cuando funcione.';
+  }
+  // Después de aceptar: la señal y el día de la pieza
+  function piezaDespues(f) {
+    if (Number(f.senal) > 0 && !f.senal_pagada) return '<div class="pending">' + ic('euro') + '<div><b>Falta la señal para encargar la pieza</b><small>Son ' + eur(f.senal) + ' y se descuentan del precio. Te escribimos por WhatsApp para pagarla.</small></div></div>';
+    if (f.pieza_llega) {
+      var ya = f.pieza_llega <= P.hoyMadrid();
+      return '<div class="okbox">' + ic(ya ? 'check' : 'cal') + '<div><b>' + (ya ? 'El técnico ya tiene la pieza' : 'La pieza llega el ' + esc(P.diaBonito(f.pieza_llega))) + '</b><small>' +
+        (ya ? 'Te llamará para quedar.' : 'El técnico te llamará para quedar a partir de ese día.') + '</small></div></div>';
+    }
+    if (f.pieza_dias > 0) return '<div class="pending">' + ic('cal') + '<div><b>Hay que encargar la pieza</b><small>' + esc(P.textoPlazo(f.pieza_dias)) + '. Te diremos el día en cuanto el técnico la pida.</small></div></div>';
+    return '';
+  }
+
+  async function cargar() {
+    if (!token || token.length < 32) return noEncontrada();
+    var r = await sb.rpc('ficha_cliente', {p_token: token});
+    if (r.error) {
+      marco('No hemos podido abrir tu ficha', 'Puede ser la conexión. Prueba otra vez en un momento.',
+        '<div class="card"><button type="button" class="btn btn-green btn-block" id="otra">Volver a probar</button>' + botonWa('Escribir a Plan Repara') + '</div>');
+      raiz.querySelector('#otra').addEventListener('click', cargar);
+      return;
+    }
+    if (!r.data) return noEncontrada();
+    pintar(r.data);
+  }
+
+  function noEncontrada() {
+    marco('No encontramos esta ficha', 'Revisa que el enlace esté completo o pídenos uno nuevo.',
+      '<div class="card">' + botonWa('Pedir el enlace por WhatsApp', 'Hola, no me abre el enlace de mi reparación.') + '</div>');
+  }
+
+  function pintar(f) {
+    var a = P.aparato(f.aparato).n.toLowerCase();
+    // 1. Hay un precio nuevo esperando su respuesta
+    if (f.cambio && ['borrador', 'publicado', 'asignado'].indexOf(f.estado) >= 0) {
+      var c = f.cambio, visita = c.momento === 'visita';
+      marco(visita ? 'El técnico ha encontrado otra avería' : 'Hemos revisado tu diagnóstico',
+        visita ? 'Al abrir tu ' + esc(a) + ', la avería no era la que parecía en el vídeo. Antes de hacer nada, te preguntamos.' : 'Un técnico ha visto algo más en el vídeo. Antes de ir, te enseñamos el precio correcto.',
+        '<div class="hl"><h2>Nuevo diagnóstico</h2>' + cabeceraAparato(f) +
+        '<div class="diag">' + ic('wrench') + '<span>' + esc(c.diagnostico || c.averia || c.nota || '') + '</span></div>' +
+        '<div class="big-price"><small>Nuevo precio cerrado (IVA incluido)</small><b>' + eur(c.precio) + '</b>' +
+        (Number(f.precio) && Number(f.precio) !== Number(c.precio) ? '<s>Antes: ' + eur(f.precio) + '</s>' : '') + '</div></div>' +
+        '<div class="card">' + INCLUYE + '</div>' +
+        '<div class="card"><button type="button" class="btn btn-green btn-block" id="si">' + ic('check') + 'Acepto el nuevo precio</button>' +
+        '<button type="button" class="btn btn-ghost btn-block" id="no">No, gracias</button>' +
+        '<p class="small" style="text-align:center">' + (visita ? 'Si no lo aceptas, el técnico cierra la visita y <b>no pagas nada</b>.' : 'Si no lo aceptas, cancelamos la reparación <b>sin ningún coste</b>.') + '</p></div>' +
+        botonWa('Prefiero hablarlo por WhatsApp', 'Hola, tengo una duda sobre el nuevo precio de mi reparación.'));
+      raiz.querySelector('#si').addEventListener('click', function () { responder(this, true); });
+      raiz.querySelector('#no').addEventListener('click', function () {
+        var b = this;
+        var s = P.abrirHoja(P.cabeceraHoja('¿Seguro que no quieres repararlo?') +
+          '<p>' + (visita ? 'El técnico cerrará la visita y no tendrás que pagar nada.' : 'Cancelaremos la reparación y no tendrás que pagar nada.') + ' Si cambias de idea, escríbenos.</p>' +
+          '<button type="button" class="btn btn-red btn-block" id="no-ok">Sí, no lo quiero reparar</button><button type="button" class="btn btn-ghost btn-block" data-cerrar>Volver</button>', 'Confirmar');
+        s.querySelector('#no-ok').addEventListener('click', function () { P.cerrarHoja(); responder(b, false); });
+      });
+      return;
+    }
+    if (f.estado === 'cancelado') {
+      marco('Esta reparación está cerrada', 'No tienes nada pendiente de pagar.',
+        '<div class="card">' + cabeceraAparato(f) + '<p>Si quieres volver a intentarlo o tienes otra avería, mándanos un vídeo por WhatsApp.</p>' + botonWa('Escribir a Plan Repara') + '</div>');
+      return;
+    }
+    // 2b. Presupuesto con dos opciones: el cliente elige una
+    if (!f.presupuesto_aceptado && f.alt_precio && (f.estado === 'borrador' || f.estado === 'publicado')) {
+      var ops = [{n: f.opcion, p: Number(f.precio), alt: false}, {n: f.alt_opcion, p: Number(f.alt_precio), alt: true}];
+      var barata = ops[0].p <= ops[1].p ? 0 : 1;
+      var iphone = /iphone/i.test(f.marca_modelo || '');
+      var explica = function (n) {
+        if (/compatible/i.test(n)) return 'Pieza de buena calidad, no de la marca. Mismos 12 meses de garantía.' + (iphone ? ' En el iPhone, Ajustes enseñará el aviso «Pieza desconocida».' : '');
+        if (/original|oficial/i.test(n)) return 'La pieza original de la marca, la misma que llevaba de fábrica.';
+        return '';
+      };
+      marco('Tu precio cerrado', 'Hemos visto el vídeo de tu ' + esc(a) + '. Tienes dos opciones: elige la que prefieras.',
+        '<div class="card">' + cabeceraAparato(f) + '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
+        '<div class="meta" style="justify-content:center">' + (f.tiempo ? '<span>' + ic('clock') + esc(f.tiempo) + '</span>' : '') + (f.franja ? '<span>' + ic('cal') + esc(f.franja) + '</span>' : '') + '</div></div>' +
+        ops.map(function (o, i) {
+          return '<div class="card opc">' + (i === barata ? '<span class="opc-tag">La más económica</span>' : '') +
+            '<div class="opc-h"><b class="opc-n">' + esc(o.n) + '</b><b class="opc-p">' + eur(o.p) + '</b></div>' +
+            (explica(o.n) ? '<p>' + esc(explica(o.n)) + '</p>' : '') +
+            '<button type="button" class="btn ' + (i === barata ? 'btn-green' : 'btn-navy') + ' btn-block" data-opc="' + i + '">' + ic('check') + 'Elijo esta: ' + eur(o.p) + '</button></div>';
+        }).join('') +
+        piezaAntes(f) +
+        '<p class="small" style="text-align:center">Precio cerrado con IVA. ' + (Number(f.senal) > 0 ? 'Elegir no te compromete a pagar nada ahora: te pediremos la señal por WhatsApp y el resto cuando funcione.' : 'Elegir no te compromete a pagar nada ahora: pagas cuando funcione.') + '</p>' +
+        '<div class="card">' + INCLUYE + '</div>' + seguimiento(0) +
+        botonWa('Tengo una duda', 'Hola, tengo una duda sobre las opciones de mi reparación.'));
+      raiz.querySelectorAll('[data-opc]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var o = ops[Number(b.getAttribute('data-opc'))];
+          P.conBoton(b, async function () {
+            var r = await sb.rpc('aceptar_presupuesto', {p_token: token, p_alt: o.alt, p_precio: o.p});
+            if (r.error) throw r.error;
+          }).then(function () { P.aviso('¡Hecho! Has elegido: ' + o.n.toLowerCase() + '. Ya buscamos técnico en tu barrio.'); cargar(); })
+            .catch(function () { cargar(); });
+        });
+      });
+      return;
+    }
+    // 2. Presupuesto por aceptar
+    if (!f.presupuesto_aceptado && (f.estado === 'borrador' || f.estado === 'publicado')) {
+      marco('Tu precio cerrado', 'Hemos visto el vídeo de tu ' + esc(a) + '. Esto es lo que tiene y lo que cuesta arreglarlo.',
+        '<div class="card">' + cabeceraAparato(f) + '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
+        '<div class="big-price"><small>Precio cerrado (IVA incluido)</small><b>' + eur(f.precio) + '</b></div>' +
+        '<div class="meta" style="justify-content:center">' + (f.tiempo ? '<span>' + ic('clock') + esc(f.tiempo) + '</span>' : '') + (f.franja ? '<span>' + ic('cal') + esc(f.franja) + '</span>' : '') + '</div>' + piezaAntes(f) + '</div>' +
+        '<div class="card">' + INCLUYE + '</div>' + seguimiento(0) +
+        '<div class="card"><button type="button" class="btn btn-green btn-block" id="acepto">' + ic('check') + 'Acepto el precio</button>' +
+        '<p class="small" style="text-align:center">' + frasePago(f) + '</p></div>' +
+        botonWa('Tengo una duda', 'Hola, tengo una duda sobre el precio de mi reparación.'));
+      raiz.querySelector('#acepto').addEventListener('click', function () {
+        P.conBoton(this, async function () {
+          var r = await sb.rpc('aceptar_presupuesto', {p_token: token, p_alt: false, p_precio: Number(f.precio)});
+          if (r.error) throw r.error;
+        }).then(function () { P.aviso('¡Hecho! Ya buscamos técnico en tu barrio.'); cargar(); }).catch(function () { cargar(); });
+      });
+      return;
+    }
+    // 3. Buscando técnico
+    if (f.estado === 'publicado' || f.estado === 'borrador') {
+      marco('Buscando técnico en tu barrio', 'Has aceptado el precio. Te avisamos por WhatsApp en cuanto un técnico lo coja.',
+        seguimiento(1) + '<div class="card">' + cabeceraAparato(f) + '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
+        '<div class="money"><div><small>Precio cerrado</small><b>' + eur(f.precio) + '</b></div><div><small>Cuándo</small><b style="font-size:15px">' + esc(f.franja || 'Lo acordamos contigo') + '</b></div></div>' + elegida(f) + piezaDespues(f) + '</div>' +
+        '<div class="card">' + INCLUYE + '</div>');
+      return;
+    }
+    // 4. Con técnico
+    if (f.estado === 'asignado') {
+      marco((f.tecnico ? esc(f.tecnico) + ' repara' : 'Un técnico repara') + ' tu ' + esc(a), 'Te llamará antes de ir para confirmar la hora.',
+        seguimiento(2) + '<div class="card">' + cabeceraAparato(f) +
+        '<div class="okbox">' + ic('user') + '<div><b>Técnico: ' + esc(f.tecnico || 'asignado') + '</b><small>Técnico verificado de Plan Repara' + (f.franja ? ' · ' + esc(f.franja) : '') + '</small></div></div>' +
+        '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
+        '<div class="big-price"><small>Precio cerrado (IVA incluido)</small><b>' + eur(f.precio) + '</b></div>' + elegida(f) + piezaDespues(f) + '</div>' +
+        '<div class="card">' + INCLUYE + '</div>' + botonWa('Cambiar la hora o avisar de algo', 'Hola, quiero cambiar algo de mi reparación.'));
+      return;
+    }
+    // 5. Terminado: confirmar que funciona / garantía
+    if (f.estado === 'terminado' || f.estado === 'cobrado') {
+      var hasta = '';
+      if (f.terminado) { var d = new Date(f.terminado); d.setFullYear(d.getFullYear() + 1); hasta = d.toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric'}); }
+      if (!f.cliente_confirma) {
+        marco('¿Funciona todo bien?', 'El técnico ha terminado. Confírmanos que tu ' + esc(a) + ' va bien.',
+          seguimiento(3) + '<div class="card">' + cabeceraAparato(f) +
+          '<button type="button" class="btn btn-green btn-block" id="funciona">' + ic('check') + 'Sí, funciona</button>' +
+          botonWa('No, algo no va bien', 'Hola, el técnico ha terminado pero algo no va bien.') + '</div>');
+        raiz.querySelector('#funciona').addEventListener('click', function () {
+          P.conBoton(this, async function () {
+            var r = await sb.rpc('confirmar_funciona', {p_token: token});
+            if (r.error) throw r.error;
+          }).then(function () { P.aviso('¡Gracias! Tu garantía ya está activa.'); cargar(); }).catch(function () {});
+        });
+        return;
+      }
+      marco('Reparado', 'Gracias por confiar en Plan Repara.',
+        '<div class="card">' + cabeceraAparato(f) + '<div class="okbox">' + ic('check') + '<div><b>Garantía de 12 meses' + (hasta ? ' hasta el ' + esc(hasta) : '') + '</b><small>Si vuelve a fallar lo mismo, vamos sin coste. Guarda este enlace.</small></div></div>' +
+        '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
+        (f.pieza_puesta ? '<p class="small"><b>Pieza nueva:</b> ' + esc(f.pieza_puesta) + '</p>' : '') + '</div>' +
+        botonWa('Usar la garantía', 'Hola, quiero usar la garantía de mi reparación.'));
+      return;
+    }
+    noEncontrada();
+  }
+
+  function responder(btn, acepta) {
+    P.conBoton(btn, async function () {
+      var r = await sb.rpc('responder_cambio', {p_token: token, p_acepta: acepta});
+      if (r.error) throw r.error;
+    }).then(function () { P.aviso(acepta ? '¡Hecho! El técnico sigue con la reparación.' : 'Entendido. No tienes que pagar nada.'); cargar(); }).catch(function () {});
+  }
+
+  window.addEventListener('hashchange', function () { location.reload(); });
+  cargar();
+})();
+</script>
+</body>
+</html>
