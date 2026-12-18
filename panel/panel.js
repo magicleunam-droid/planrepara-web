@@ -271,7 +271,9 @@
   // Propuestas del asistente (sin IA): salen de lo que ha elegido el cliente en las listas
   var SEGURIDAD_REGLAS = {alta: ['Precio de la tabla', ''], media: ['Revisa el vídeo', 'amber'], baja: ['Mira el vídeo y pon el precio', 'red']};
   var PASOS_BOT = {aparato: 'qué aparato es', sintoma: 'qué le pasa', sintoma_txt: 'que cuente qué le pasa', marca: 'la marca del móvil',
-    modelo: 'el modelo del móvil', variante: 'el modelo del móvil', modelo_txt: 'el modelo del móvil', video: 'el vídeo', barrio: 'el barrio'};
+    modelo: 'el modelo del móvil', variante: 'el modelo del móvil', modelo_txt: 'el modelo del móvil', video: 'el vídeo', barrio: 'el barrio',
+    ia_pregunta: 'lo que le ha preguntado ChatGPT', ia_revisando: 'mientras ChatGPT revisa el vídeo'};
+  function iaPreguntando(x) { return !x.humano && (x.bot_paso === 'ia_pregunta' || x.bot_paso === 'ia_revisando'); }
   // Lo que se sabe mientras el asistente pregunta: «Lavavajillas · Queda agua en el fondo»
   function resumenBot(x) {
     var bd = x.bot_datos || {}, t = [];
@@ -313,6 +315,7 @@
   function tagEntrada(x) {
     if (x.estado === 'convertida') return '<span class="tagp grey">Trabajo #' + x.trabajo_id + '</span>';
     if (x.estado === 'descartada') return '<span class="tagp grey">Descartada</span>';
+    if (iaPreguntando(x)) return '<span class="tagp grey">' + (x.bot_paso === 'ia_pregunta' ? 'ChatGPT le pregunta' : 'ChatGPT lo revisa') + '</span>';
     if (x.propuesta) return '<span class="tagp">Propuesta lista</span>';
     if (botActivo(x)) return '<span class="tagp grey">El asistente pregunta</span>';
     if (x.humano) return '<span class="tagp amber">Atiendes tú</span>';
@@ -354,7 +357,11 @@
     if (bd.edad != null) filasBot.push(['Años', bd.edad === 0 ? 'Menos de 1' : String(bd.edad)]);
     if (bd.barrio) filasBot.push(['Barrio', bd.barrio]);
     if (bd.aparato) filasBot.push(['Vídeo', bd.video ? 'Sí' : bd.foto ? 'Solo foto' : 'Todavía no']);
+    var pausar = ' <button type="button" class="linkbtn" data-wa-acc="pausar">Pausar y atender yo</button>';
     var estadoBot = x.estado === 'convertida' || x.estado === 'descartada' ? '' :
+      iaPreguntando(x) && x.bot_paso === 'ia_pregunta' ? '<p class="small"><b>ChatGPT tenía dudas y le ha preguntado por WhatsApp' + (bd.ia_rondas > 1 ? ' (' + bd.ia_rondas + 'ª pregunta)' : '') + ':</b> «' + esc(bd.ia_pregunta || '') + '»<br>' +
+        'Cuando conteste, ChatGPT lo vuelve a mirar y actualiza la propuesta.' + pausar + '</p>' :
+      iaPreguntando(x) ? '<p class="small"><b>ChatGPT está revisando el vídeo.</b> Si tiene dudas, le hará una pregunta al cliente; si no, le dirá que le mandas el precio.' + pausar + '</p>' :
       x.humano ? '<p class="small"><b>Asistente pausado:</b> atiendes tú. <button type="button" class="linkbtn" data-wa-acc="reactivar">Reactivar el asistente</button></p>' :
       botActivo(x) ? '<p class="small"><b>El asistente está preguntando ' + PASOS_BOT[x.bot_paso] + '.</b> <button type="button" class="linkbtn" data-wa-acc="pausar">Pausar y atender yo</button></p>' :
       x.bot_paso === 'final' ? '<p class="small">El asistente ya ha hecho todas las preguntas. Le ha dicho que una persona le manda el precio.</p>' : '';
@@ -383,7 +390,10 @@
         (P.llevaPieza(pr.pieza) ? '<p class="small"><b>Si hay que encargarla:</b> ' + esc(P.textoPlazo(plazoPieza(pr.aparato || bd.aparato, pr.pieza, pr.averia_manual), true)) + '</p>' : '') +
         (pr.sonido ? '<p class="small"><b>Lo que se oye:</b> ' + esc(pr.sonido) + '</p>' : '') +
         (pr.explicacion ? '<p class="small">' + esc(pr.explicacion) + '</p>' : '') +
-        (pr.preguntar ? '<p class="small"><b>Pregúntale:</b> ' + esc(pr.preguntar) + '</p>' : '') + '</div>'
+        // Si ChatGPT ya se lo ha preguntado, no hace falta que se lo preguntes tú (y arriba ya se ve si espera respuesta)
+        (pr.preguntar ? (bd.ia_pregunta && bd.ia_pregunta === String(pr.preguntar).replace(/\s+/g, ' ').trim()
+          ? (x.bot_paso === 'ia_pregunta' && !x.humano ? '' : '<p class="small"><b>ChatGPT ya se lo preguntó por WhatsApp:</b> ' + esc(pr.preguntar) + '</p>')
+          : '<p class="small"><b>Pregúntale:</b> ' + esc(pr.preguntar) + '</p>') : '') + '</div>'
         : (waPendiente(x) && !botActivo(x) ? '<div class="blk"><p class="small">Todavía no hay propuesta de diagnóstico. Mira el vídeo y crea el trabajo como siempre.</p></div>' : '')) +
       (ultimaRev && ultimaRev.error ? '<div class="blk"><p class="small"><b>ChatGPT no pudo revisar el vídeo:</b> ' + esc(ultimaRev.error) + '</p></div>' : '') +
       '<div class="blk"><h4>Conversación</h4><div class="chat" id="w-chat"><p class="small">Cargando mensajes…</p></div>' +
