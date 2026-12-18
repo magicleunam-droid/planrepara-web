@@ -261,6 +261,10 @@
         ]);
         r.forEach(function (x) { if (x.error) throw x.error; });
         E.trabajos = r[0].data; E.cambios = r[1].data; E.pagos = r[2].data; E.tarifa = r[3].data;
+        // El precio real de cada pieza y lo que te costó a ti (si aún no está instalado, no pasa nada)
+        var rpp = await sb.rpc('precios_mis_trabajos');
+        E.pp = {};
+        if (!rpp.error) (rpp.data || []).forEach(function (x) { E.pp[x.trabajo_id] = x; });
         var mios = E.trabajos.filter(function (t) { return t.tecnico_id === E.user.id; }).map(function (t) { return t.id; });
         E.privado = {};
         if (mios.length) {
@@ -400,6 +404,17 @@
       '<button type="button" class="btn btn-ghost btn-block" data-pieza="' + t.id + '">' + ic('cal') + 'Ya la tengo / Qué día me llega</button>';
   }
 
+  // El precio de la pieza: cuándo lo revisamos en las tiendas y lo que te costó a ti las otras veces
+  function infoPieza(t) {
+    var x = E.pp && E.pp[t.id];
+    if (!x || !P.llevaPieza(t.pieza_txt)) return '';
+    var dia = function (f) { return new Date(String(f).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}); };
+    var l = [];
+    if (x.revisado) l.push('Precio en tiendas revisado el ' + dia(x.revisado) + ': ' + (Number(x.tienda_max) > Number(x.tienda_min) ? 'de ' + eur(x.tienda_min) + ' a ' + eur(x.tienda_max) : eur(x.tienda_min)));
+    if (x.tu_ultimo != null) l.push('La última vez te costó ' + eur(x.tu_ultimo) + ' (' + dia(x.tu_fecha) + ')' + (x.tus_compras > 1 ? '; de media, ' + eur(x.tu_media) + ' en ' + x.tus_compras + ' compras' : ''));
+    return l.length ? '<p class="small">' + l.join('. ') + '.</p>' : '';
+  }
+
   // Lo que le pagamos por la pieza y, si le cuesta más, el permiso
   function bloquePrecio(t) {
     if (t.estado !== 'asignado' || !P.llevaPieza(t.pieza_txt)) return '';
@@ -408,7 +423,7 @@
     var h = '';
     if (t.permiso_estado === 'aprobado') h += '<div class="okbox">' + ic('check') + '<div><b>Aprobado: te pagamos la pieza hasta ' + eur(tope) + '</b><small>Con el tique. Si te cuesta menos, te pagamos lo que diga el tique.</small></div></div>';
     if (t.permiso_estado === 'rechazado') h += '<div class="pending">' + ic('alert') + '<div><b>No aprobado</b><small>' + esc(t.permiso_nota || '') + ' La pieza sigue calculada a ' + eur(tope) + '.</small></div></div>';
-    return h + '<p class="small">La pieza está calculada a ' + eur(tope) + '. <button type="button" class="link" data-permiso="' + t.id + '">¿Te cuesta más? Pide permiso antes de comprarla</button></p>';
+    return h + '<p class="small">La pieza está calculada a ' + eur(tope) + '. <button type="button" class="link" data-permiso="' + t.id + '">¿Te cuesta más? Pide permiso antes de comprarla</button></p>' + infoPieza(t);
   }
 
   function abrirPermiso(id) {
@@ -519,6 +534,7 @@
       '<div class="blk"><h4>Diagnóstico de Plan Repara</h4><div class="diag">' + ic('wrench') + '<span>' + esc(t.diagnostico || '') + elegida(t) + '</span></div></div>' +
       '<div class="meta">' + (t.pieza_txt ? '<span>' + ic('wrench') + esc(t.pieza_txt) + (Number(t.pieza_coste) ? ' (~' + eur(t.pieza_coste) + ')' : '') + '</span>' : '') +
       (t.tiempo ? '<span>' + ic('clock') + esc(t.tiempo) + '</span>' : '') + (t.edad ? '<span>' + ic('cal') + esc(t.edad) + ' años</span>' : '') + '</div>' +
+      (t.estado === 'asignado' ? '' : infoPieza(t)) +
       '<div class="blk"><h4>Lo que cobras</h4><table class="calc"><tbody>' +
       '<tr><td>Paga el cliente (IVA incl.)</td><td>' + eur(t.precio) + '</td></tr>' +
       '<tr class="neg"><td>Sin IVA</td><td>' + eur(d.sinIva) + '</td></tr>' +

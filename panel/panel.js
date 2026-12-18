@@ -172,7 +172,8 @@
           sb.from('revisiones_ia').select('id, creado, origen, coste_usd, acierto, error, entrada_id').gte('creado', inicioDeMes()).order('id', {ascending: false}),
           sb.from('piezas').select('*').order('nombre'),
           sb.from('proveedores').select('*').order('nombre'),
-          sb.from('cobros').select('*').order('id', {ascending: false}).limit(500)
+          sb.from('cobros').select('*').order('id', {ascending: false}).limit(500),
+          sb.from('piezas_precios').select('*').order('fecha', {ascending: false}).order('id', {ascending: false}).limit(3000)
         ]);
         r.slice(0, 7).forEach(function (x) { if (x.error) throw x.error; });
         // La bandeja de WhatsApp es opcional: si aún no está instalada, el resto del panel funciona igual
@@ -181,6 +182,8 @@
         // El catálogo de piezas también es opcional (cambio 007)
         E.pzOk = !r[9].error; E.piezas = r[9].error ? [] : r[9].data; E.proveedores = r[10].error ? [] : r[10].data;
         E.cobrosOk = !r[11].error; E.cobros = r[11].error ? [] : r[11].data;
+        // El historial de precios también es opcional (cambio 013)
+        E.ppOk = !r[12].error; E.precios = r[12].error ? [] : r[12].data;
         E.tecnicos = r[0].data; E.trabajos = r[1].data; E.cambios = r[3].data; E.pagos = r[4].data; E.tarifa = r[5].data;
         E.privado = {}; r[2].data.forEach(function (x) { E.privado[x.trabajo_id] = x; });
         E.aj = r[6].data; ['iva', 'servicio', 'comision', 'visita_no_aceptada'].forEach(function (k) { E.aj[k] = Number(E.aj[k]); });
@@ -260,7 +263,7 @@
       '<li>Si un técnico dice que la avería es otra, te llega a <b>Cambios de avería</b>: pones el precio y se lo mandas al cliente.</li>' +
       '<li>El cliente paga a Plan Repara desde su ficha: <b>Bizum o tarjeta</b> (se marca solo) o <b>transferencia</b> a tu cuenta (la marcas tú al verla en el banco). Nunca en mano al técnico.</li>' +
       '<li>Si una pieza le cuesta más al técnico, te pide permiso <b>antes de comprarla</b>, con la captura del precio. Tú apruebas o no. El cliente siempre paga lo mismo.</li>' +
-      '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>' + avisosPiezas();
+      '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>' + avisosPrecios() + avisosPiezas();
   }
 
   // ---------- WhatsApp: clientes que escriben ----------
@@ -803,7 +806,8 @@
       '<div class="grid2"><div class="field"><label for="n-precio" id="n-precio-l">Precio cerrado al cliente (IVA incl.)</label><input id="n-precio" type="number" step="0.01" min="1" required value="' + esc(t.precio || '') + '"><span class="hint" id="n-cobra"></span></div>' +
       '<div class="field"><label for="n-tiempo">Tiempo estimado</label><input id="n-tiempo" maxlength="40" value="' + esc(t.tiempo || '') + '"></div></div>' +
       '<div class="grid2"><div class="field"><label for="n-pieza" id="n-pieza-l">Pieza</label><input id="n-pieza" maxlength="120" value="' + esc(t.pieza_txt || '') + '"></div>' +
-      '<div class="field"><label for="n-pcoste">Coste de la pieza (aprox.)</label><input id="n-pcoste" type="number" step="0.01" min="0" value="' + esc(t.pieza_coste || 0) + '"></div></div>' +
+      '<div class="field"><label for="n-pcoste">Coste de la pieza (con IVA)</label><input id="n-pcoste" type="number" step="0.01" min="0" value="' + esc(t.pieza_coste || 0) + '"></div></div>' +
+      '<div class="field" id="n-pid-w"><label for="n-pid">Pieza del catálogo</label><select id="n-pid"></select><span class="hint">Para comprobar su precio real de hoy y guardar lo que le cuesta al técnico.</span></div><div id="n-real"></div>' +
       '<div id="n-alt" style="display:grid;gap:14px"><div class="blk"><h4>Opción 2</h4></div>' +
       '<div class="field"><label for="n-aop">Nombre de la opción 2</label><input id="n-aop" maxlength="80" placeholder="Ej.: Pantalla original de la marca" value="' + esc(t.alt_opcion || '') + '"></div>' +
       '<div class="grid2"><div class="field"><label for="n-aprecio">Precio de la opción 2 (IVA incl.)</label><input id="n-aprecio" type="number" step="0.01" min="1" value="' + esc(t.alt_precio || '') + '"><span class="hint" id="n-acobra"></span></div>' +
@@ -838,6 +842,58 @@
       s.querySelector('#n-precio-l').textContent = on ? 'Precio de la opción 1 (IVA incl.)' : 'Precio cerrado al cliente (IVA incl.)';
       s.querySelector('#n-pieza-l').textContent = on ? 'Pieza de la opción 1' : 'Pieza';
     }
+    // La pieza del catálogo y su precio real: al preparar el presupuesto, ChatGPT lo comprueba en las tiendas
+    var pid = t.pieza_id || null, apid = t.alt_pieza_id || null, real = null, realId = null, buscando = false;
+    var selPz = s.querySelector('#n-pid'), cajaReal = s.querySelector('#n-real'), autoBuscar = !ed || t.estado === 'borrador';
+    function verPid() { s.querySelector('#n-pid-w').style.display = E.ppOk && P.llevaPieza(s.querySelector('#n-pieza').value) ? '' : 'none'; }
+    function rellenarPiezas() {
+      var lista = E.piezas.filter(function (p) { return p.aparato === ap.value; });
+      if (pid && !lista.some(function (p) { return p.id === pid; })) pid = null;
+      selPz.innerHTML = '<option value="">' + (lista.length ? 'Ninguna (no está en el catálogo)' : 'No hay piezas de este aparato en el catálogo') + '</option>' +
+        lista.map(function (p) { return '<option value="' + p.id + '"' + (p.id === pid ? ' selected' : '') + '>' + esc(p.nombre) + (p.calidad ? ' (' + p.calidad + ')' : '') + '</option>'; }).join('');
+      verPid();
+    }
+    function pintarReal() {
+      verPid();
+      if (!E.ppOk || !pid || !P.llevaPieza(s.querySelector('#n-pieza').value)) { cajaReal.innerHTML = ''; return; }
+      var h = real && realId === pid ? real : null, hay = !!(h && h.ofertas && h.ofertas.length), ref = precioActual(pid), mt = mediaTiques(pid);
+      var html = '<div class="real"><b>Precio real de la pieza</b>';
+      if (buscando) html += '<p class="small">ChatGPT está mirando el precio de hoy en las tiendas…</p>';
+      if (hay) {
+        html += '<p>Hoy en tiendas: <b>' + rangoEur(h.min, h.max) + '</b> <span class="small">(' + h.ofertas.length + ' tiendas' + (h.creado ? ', buscado ' + P.fecha(h.creado, true) : ', buscado ahora') + ')</span></p><ul>' + listaOfertas(h.ofertas, 4) + '</ul>';
+      } else {
+        if (h && h.aviso) html += '<p class="small">' + esc(h.aviso) + (h.resumen ? ' ChatGPT dice: «' + esc(h.resumen) + '»' : '') + '</p>';
+        if (h && h.error) html += '<p class="small" style="color:var(--red)">' + esc(h.error) + '</p>';
+        html += '<p>Último precio guardado: ' + etiquetaPrecio(ref) + '</p>';
+      }
+      if (mt) html += '<p class="small">Lo que han pagado los técnicos: media ' + eur(mt.media) + ' (' + mt.n + (mt.n === 1 ? ' tique' : ' tiques') + ')</p>';
+      var min = hay ? h.min : ref ? Number(ref.importe) : 0, max = hay ? h.max : ref ? Number(ref.hasta || ref.importe) : 0;
+      html += comparaCoste(Number(s.querySelector('#n-pcoste').value || 0), min, max);
+      html += '<div class="acciones"><button type="button" class="btn btn-ghost btn-sm" data-buscar-real>' + ic('refresh') + (hay ? 'Buscar otra vez' : 'Comprobar con ChatGPT') + '</button></div></div>';
+      cajaReal.innerHTML = html;
+    }
+    function buscarReal(otraVez) {
+      if (!E.ppOk || !pid || buscando || !P.llevaPieza(s.querySelector('#n-pieza').value)) return;
+      var id = pid;
+      buscando = true; pintarReal();
+      comprobarPrecio(id, s.querySelector('#n-mm').value.trim(), otraVez)
+        .then(function (r) { real = r; realId = id; if (r && r.guardado) recargarPrecios(); })
+        .catch(function (er) { real = {error: er.message}; realId = id; })
+        .then(function () { buscando = false; pintarReal(); });
+    }
+    function piezaElegida(nueva) {
+      pid = nueva; rellenarPiezas(); pintarReal();
+      if (autoBuscar && pid && !(real && realId === pid)) buscarReal(false);
+    }
+    selPz.addEventListener('change', function () { piezaElegida(Number(selPz.value) || null); });
+    cajaReal.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-poner-coste]');
+      if (b) { var c = s.querySelector('#n-pcoste'); c.value = b.getAttribute('data-poner-coste'); c.dispatchEvent(new Event('input')); return; }
+      if (e.target.closest('[data-buscar-real]')) buscarReal(true);
+    });
+    s.querySelector('#n-pcoste').addEventListener('input', pintarReal);
+    s.querySelector('#n-pieza').addEventListener('input', pintarReal);
+    ap.addEventListener('change', function () { rellenarPiezas(); pintarReal(); });
     ap.addEventListener('change', rellenarTarifa);
     sel.addEventListener('change', function () {
       var x = tarifa(Number(sel.value));
@@ -849,11 +905,14 @@
       s.querySelector('#n-aop').value = x.alt_opcion || ''; aprecio.value = x.alt_precio || '';
       s.querySelector('#n-apieza').value = x.alt_pieza_txt || ''; s.querySelector('#n-apcoste').value = x.alt_pieza_coste || 0;
       verDos(); cobra();
+      apid = x.alt_pieza_id || null;
+      piezaElegida(x.pieza_id || null);
     });
     precio.addEventListener('input', cobra);
     aprecio.addEventListener('input', cobra);
     dosOp.addEventListener('change', verDos);
-    rellenarTarifa(); verDos(); cobra();
+    rellenarTarifa(); verDos(); cobra(); rellenarPiezas(); pintarReal();
+    if (autoBuscar && pid) buscarReal(false);
     // Propuesta de diagnóstico: elige la avería de la tarifa como si la hubieras elegido tú
     if (pre && pre.tarifa_id && tarifa(Number(pre.tarifa_id))) {
       sel.value = String(pre.tarifa_id);
@@ -906,6 +965,8 @@
           zona: v('n-zona'), barrio: v('n-barrio') || null, franja: v('n-franja') || null,
           pieza_dias: pdias.value === '' ? null : Number(pdias.value), senal: Number(v('n-senal') || 0)
         };
+        // La pieza exacta del catálogo: para su historial de precios y lo que le cuesta al técnico (cambio 013)
+        if (E.ppOk) { datos.pieza_id = P.llevaPieza(datos.pieza_txt) ? pid : null; datos.alt_pieza_id = dosOp.checked && P.llevaPieza(v('n-apieza')) ? apid : null; }
         if (datos.senal > Math.min(datos.precio, dosOp.checked ? Number(v('n-aprecio')) : Infinity)) throw new Error('La señal no puede ser mayor que el precio.');
         // Lo que vale la pieza es lo que le pagamos al técnico por ella: sin eso, no hay tope
         if (P.llevaPieza(datos.pieza_txt) && !(datos.pieza_coste > 0)) throw new Error('Pon el coste de la pieza (con IVA). Es lo que le pagamos al técnico por ella.');
@@ -1071,6 +1132,9 @@
               '<small class="small" data-neto>' + netoTecnico(x.precio, x.pieza_coste) + '</small></div>' +
             '<div class="acciones"><button type="button" class="btn btn-ghost btn-sm" data-guardar-taf="' + x.id + '">Guardar</button>' +
             '<button type="button" class="btn btn-sm ' + (x.activa ? 'btn-ghost' : 'btn-red') + '" data-activa-taf="' + x.id + '">' + (x.activa ? 'Activa' : 'Inactiva') + '</button></div>' +
+            (E.ppOk && P.llevaPieza(x.pieza_txt || '') ? '<div class="taf-pz"><label>Pieza del catálogo <select data-k="pieza_id" data-num><option value="">Sin enlazar</option>' +
+              E.piezas.filter(function (p) { return p.aparato === x.aparato; }).map(function (p) { return '<option value="' + p.id + '"' + (p.id === x.pieza_id ? ' selected' : '') + '>' + esc(p.nombre) + '</option>'; }).join('') +
+              '</select></label>' + (x.pieza_id ? '<span>Precio real: ' + etiquetaPrecio(precioActual(x.pieza_id)) + '</span>' : '<span class="small">Enlázala para poder comprobar su precio.</span>') + '</div>' : '') +
             (x.alt_precio ? '<div class="taf-alt"><span>Opción 1: <b>' + esc(x.opcion) + '</b> · Opción 2: <b>' + esc(x.alt_opcion) + '</b></span>' +
               '<div class="field"><label>Precio opción 2</label><input data-k="alt_precio" type="number" step="0.01" min="1" value="' + esc(x.alt_precio) + '"></div>' +
               '<div class="field"><label>Pieza 2 (coste)</label><input data-k="alt_pieza_coste" type="number" step="0.01" min="0" value="' + esc(x.alt_pieza_coste) + '"></div>' +
@@ -1118,11 +1182,12 @@
     return '<div class="pz-row" data-pz-fila data-texto="' + esc((p.nombre + ' ' + p.buscar + ' ' + (p.para || []).join(' ')).toLowerCase()) + '">' +
       '<div class="pz-nom"><b>' + esc(p.nombre) + '</b>' + (p.calidad ? ' <span class="tagp grey">' + (p.calidad === 'original' ? 'Original' : 'Compatible') + '</span>' : '') +
         ((p.para || []).length ? '<small>Para: ' + esc(p.para.join(' · ')) + '</small>' : '') + (p.notas ? '<small>' + esc(p.notas) + '</small>' : '') + '</div>' +
-      '<div class="pz-dato" title="' + esc(p.fuente || '') + '"><small>En tiendas</small>' + rangoEur(p.precio_min, p.precio_max) +
+      '<div class="pz-dato" title="' + esc(p.fuente || '') + '"><small>En tiendas</small>' + (E.ppOk ? etiquetaPrecio(precioActual(p.id)) : rangoEur(p.precio_min, p.precio_max)) +
         (p.plazo_dias != null ? '<small>' + (p.plazo_dias === 0 ? 'En el día' : 'Tarda ' + p.plazo_dias + (p.plazo_dias === 1 ? ' día' : ' días')) + '</small>' : '') + '</div>' +
-      '<div class="pz-dato"><small>Tu precio</small>' + tuyo + '</div>' +
+      '<div class="pz-dato"><small>Tu precio</small>' + tuyo + (E.ppOk && mediaTiques(p.id) ? '<small>Técnicos: media ' + eur(mediaTiques(p.id).media) + ' (' + mediaTiques(p.id).n + ' tiques)</small>' : '') + '</div>' +
       '<div class="pz-donde"><small>Dónde buscarla</small><div class="filtros">' + proveedoresDe(p).map(function (v) { return enlaceProveedor(v, p); }).join('') + '</div></div>' +
-      '<div><button type="button" class="btn btn-ghost btn-sm" data-editar-pz="' + p.id + '">' + (p.precio_compra != null ? 'Cambiar' : 'Apuntar precio') + '</button></div></div>';
+      '<div class="pz-btns"><button type="button" class="btn btn-ghost btn-sm" data-editar-pz="' + p.id + '">' + (p.precio_compra != null ? 'Cambiar' : 'Apuntar precio') + '</button>' +
+        (E.ppOk ? '<button type="button" class="btn btn-ghost btn-sm" data-hist-pz="' + p.id + '">Historial</button>' : '') + '</div></div>';
   }
   function tarjetaProveedores() {
     return '<div class="card"><h3 style="font-size:16px">Proveedores</h3>' +
@@ -1136,7 +1201,7 @@
       }).join('') + '</div>';
   }
   function vPiezas() {
-    var h = '<div class="head"><div><h1>Piezas</h1><p>Lo que cuesta cada pieza y dónde comprarla. «En tiendas» es el precio de referencia con IVA (diciembre de 2026); cuando sepas lo que te cuesta a ti, apúntalo.</p></div></div>';
+    var h = '<div class="head"><div><h1>Piezas</h1><p>Lo que cuesta cada pieza y dónde comprarla. «En tiendas» es el último precio de referencia con IVA y cuándo se revisó (en ámbar si hace más de ' + DIAS_PRECIO + ' días). En «Historial» ves todos los precios y lo que le cuesta a cada técnico.</p></div></div>';
     if (!E.pzOk) return h + '<div class="empty">' + ic('wrench') + '<b>El catálogo de piezas aún no está instalado</b><span>Falta aplicar el cambio 007 en la base de datos.</span></div>';
     var aps = [];
     E.piezas.forEach(function (p) { if (aps.indexOf(p.aparato) < 0) aps.push(p.aparato); });
@@ -1191,6 +1256,186 @@
     });
   }
 
+  // ---------- Historial de precios de las piezas ----------
+  var DIAS_PRECIO = 30; // un precio de tienda de hace más días se avisa para revisarlo
+  var ORIGEN_PZ = {tienda: 'Precio de tienda', ia: 'ChatGPT en tiendas', compra: 'Tu compra', tique: 'Tique del técnico'};
+  function piezaCat(id) { return E.piezas.find(function (p) { return p.id === id; }); }
+  function preciosDe(id) { return (E.precios || []).filter(function (h) { return h.pieza_id === id; }); }
+  // El último precio de tienda que sabemos (el historial va del más nuevo al más viejo)
+  function precioActual(id) {
+    var h = preciosDe(id).find(function (x) { return x.origen === 'tienda' || x.origen === 'ia'; });
+    if (h) return h;
+    var p = piezaCat(id);
+    return p && p.precio_min != null ? {importe: p.precio_min, hasta: p.precio_max, fecha: p.revisado, origen: 'tienda'} : null;
+  }
+  function hoyISO() { return new Date().toLocaleDateString('sv-SE', {timeZone: 'Europe/Madrid'}); }
+  function diasDesde(f) { return f ? Math.max(0, Math.round((new Date(hoyISO() + 'T12:00:00') - new Date(String(f).slice(0, 10) + 'T12:00:00')) / 864e5)) : null; }
+  function haceDias(f) { var d = diasDesde(f); return d == null ? 'sin fecha' : d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
+  function diaCorto(f) { return f ? new Date(String(f).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short', year: 'numeric'}) : ''; }
+  function etiquetaPrecio(h) {
+    if (!h) return '<span class="tagp red">Sin precio</span>';
+    var d = diasDesde(h.fecha);
+    return '<b>' + rangoEur(h.importe, h.hasta) + '</b> <span class="tagp ' + (d == null || d > DIAS_PRECIO ? 'amber' : 'grey') + '" title="' + esc(diaCorto(h.fecha)) + '">' + haceDias(h.fecha) + '</span>';
+  }
+  // Lo que le cuesta la pieza a cada técnico, según sus tiques
+  function tiquesPorTecnico(id) {
+    var g = {};
+    preciosDe(id).forEach(function (h) {
+      if (h.origen !== 'tique' || !h.tecnico_id) return;
+      var x = g[h.tecnico_id] = g[h.tecnico_id] || {tecnico_id: h.tecnico_id, n: 0, suma: 0, ultimo: h};
+      x.n++; x.suma += Number(h.importe);
+    });
+    return Object.keys(g).map(function (k) { var x = g[k]; x.media = Math.round(x.suma / x.n * 100) / 100; return x; });
+  }
+  function mediaTiques(id) {
+    var l = preciosDe(id).filter(function (h) { return h.origen === 'tique'; });
+    return l.length ? {n: l.length, media: Math.round(l.reduce(function (a, h) { return a + Number(h.importe); }, 0) / l.length * 100) / 100} : null;
+  }
+  function nombreTec(id) { var t = tec(id); return t ? t.nombre : 'Técnico que ya no está'; }
+  function listaOfertas(ofertas, max) {
+    return (ofertas || []).slice(0, max || 8).map(function (o) {
+      var url = enlaceSeguro(o.url);
+      return '<li>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.tienda) + '</a>' : esc(o.tienda)) + ': <b>' + eur(o.precio) + '</b>' +
+        (o.envio != null ? ' + ' + eur(o.envio) + ' de envío' : '') + (o.calidad === 'original' ? ' · original' : o.calidad === 'compatible' ? ' · compatible' : '') +
+        (o.disponible === 'no' ? ' · <span style="color:var(--red)">agotada</span>' : '') + (o.nota ? '<br><span class="small">' + esc(o.nota) + '</span>' : '') + '</li>';
+    }).join('');
+  }
+  // ChatGPT mira el precio de hoy en las tiendas (función "precios"; la misma pieza para el mismo aparato no se repite en el día)
+  async function comprobarPrecio(id, modelo, otraVez) {
+    var res = await sb.functions.invoke('precios/comprobar', {body: {pieza_id: id, modelo: modelo || '', otra_vez: !!otraVez}});
+    if (res.error) {
+      var msg = 'El comprobador de precios todavía no está conectado (falta publicar la función «precios» en Supabase).';
+      try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
+      throw new Error(msg);
+    }
+    return res.data;
+  }
+  function recargarPrecios() {
+    return sb.from('piezas_precios').select('*').order('fecha', {ascending: false}).order('id', {ascending: false}).limit(3000)
+      .then(function (r) { if (!r.error) E.precios = r.data; });
+  }
+  // Compara el coste que vas a pagar por la pieza con lo que cuesta de verdad
+  function comparaCoste(coste, min, max) {
+    if (!(min > 0) || !(coste > 0)) return '';
+    if (coste + 0.5 < min) {
+      return '<div class="pending">' + ic('alert') + '<div><b>Tu coste (' + eur(coste) + ') es más bajo que la tienda más barata (' + eur(min) + ')</b>' +
+        '<small>El técnico no la encontrará a ese precio y te pedirá permiso para pagar más. Pon el precio real y, si hace falta, sube el precio al cliente.</small>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-poner-coste="' + min + '">Poner ' + eur(min) + '</button></div></div>';
+    }
+    if (coste > max * 1.15 + 1) {
+      return '<div class="pending">' + ic('alert') + '<div><b>Tu coste (' + eur(coste) + ') es más alto que lo que cuesta en tiendas (' + rangoEur(min, max) + ')</b>' +
+        '<small>Le estarías pagando la pieza de más al técnico. Como mucho, lo que cuesta en la tienda más cara.</small>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-poner-coste="' + max + '">Poner ' + eur(max) + '</button></div></div>';
+    }
+    return '<p class="small" style="color:var(--green-ink)"><b>✓ Tu coste (' + eur(coste) + ') encaja con el precio real.</b></p>';
+  }
+
+  // Historial de una pieza: lo que cuesta hoy, lo que le cuesta a cada técnico y todo lo apuntado
+  function historialPieza(id) {
+    var p = piezaCat(id);
+    if (!p) return;
+    var s = P.abrirHoja(P.cabeceraHoja(p.nombre, P.aparato(p.aparato).n + ' · historial de precios') + '<div id="hp" style="display:grid;gap:14px"></div>', 'Historial de precios');
+    var res = null, buscando = false;
+    function pintarH() {
+      var ref = precioActual(id), tq = tiquesPorTecnico(id), todos = preciosDe(id), refMin = ref ? Number(ref.importe) : 0;
+      var h = '<div class="blk"><h4>Precio de hoy</h4><p>' + etiquetaPrecio(ref) + (ref && ref.origen ? ' <span class="small">· ' + esc(ORIGEN_PZ[ref.origen] || '') + (ref.nota ? ': ' + esc(ref.nota) : '') + '</span>' : '') + '</p>';
+      if (buscando) h += '<p class="small">ChatGPT está mirando el precio de hoy en las tiendas…</p>';
+      if (res && res.error) h += '<p class="small" style="color:var(--red)">' + esc(res.error) + '</p>';
+      if (res && res.aviso) h += '<p class="small">' + esc(res.aviso) + (res.resumen ? ' ChatGPT dice: «' + esc(res.resumen) + '»' : '') + '</p>';
+      if (res && res.ofertas && res.ofertas.length) {
+        h += '<div class="real"><b>ChatGPT ha encontrado ' + rangoEur(res.min, res.max) + '</b>' + (res.resumen ? '<p class="small">' + esc(res.resumen) + '</p>' : '') +
+          '<ul>' + listaOfertas(res.ofertas) + '</ul><p class="small">Abre los enlaces para comprobarlo. Si te cuadra, ponlo como precio de referencia.</p>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-hp-ref>' + ic('check') + 'Poner ' + rangoEur(res.min, res.max) + ' como precio de referencia</button></div>';
+      }
+      h += '<div class="acciones"><button type="button" class="btn btn-ghost btn-sm" data-hp-buscar>' + ic('search') + 'Comprobar ahora con ChatGPT</button></div></div>';
+      h += '<div class="blk"><h4>Lo que le cuesta a cada técnico</h4>' + (tq.length ? '<dl class="kv">' + tq.map(function (x) {
+        var dif = refMin ? Math.round((x.media / refMin - 1) * 100) : null;
+        return '<dt>' + esc(nombreTec(x.tecnico_id)) + '</dt><dd>' + x.n + (x.n === 1 ? ' compra' : ' compras') + ' · última ' + eur(x.ultimo.importe) + ' (' + diaCorto(x.ultimo.fecha) + ') · media <b>' + eur(x.media) + '</b>' +
+          (dif != null && Math.abs(dif) >= 5 ? ' <span class="tagp ' + (dif > 15 ? 'amber' : 'grey') + '">' + (dif > 0 ? '+' : '') + dif + ' % sobre la tienda</span>' : '') + '</dd>';
+      }).join('') + '</dl>' : '<p class="small">Aún ningún técnico ha cerrado un trabajo con esta pieza. Cuando lo hagan, aquí verás lo que les costó según su tique.</p>') + '</div>';
+      h += '<div class="blk"><h4>Apuntar un precio que has visto</h4><div class="grid2"><div class="field"><label for="hp-imp">Precio (con IVA)</label><input id="hp-imp" type="number" step="0.01" min="0.5"></div>' +
+        '<div class="field"><label for="hp-hasta">Hasta <span class="small">(si es un rango)</span></label><input id="hp-hasta" type="number" step="0.01" min="0.5"></div></div>' +
+        '<div class="grid2"><div class="field"><label for="hp-donde">Dónde</label><input id="hp-donde" maxlength="80" placeholder="Tienda o web"></div>' +
+        '<div class="field"><label for="hp-url">Enlace <span class="small">(opcional)</span></label><input id="hp-url" type="url" maxlength="500" placeholder="https://…"></div></div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-hp-apuntar>' + ic('plus') + 'Apuntar y ponerlo de referencia</button></div>';
+      h += '<div class="blk"><h4>Todo el historial (' + todos.length + ')</h4>' + (todos.length ? todos.slice(0, 80).map(function (x) {
+        var url = enlaceSeguro(x.url);
+        return '<div class="hp-fila"><span>' + diaCorto(x.fecha) + '</span><span><b>' + rangoEur(x.importe, x.hasta) + '</b> · ' + esc(ORIGEN_PZ[x.origen] || x.origen) +
+          (x.tecnico_id ? ' · ' + esc(nombreTec(x.tecnico_id)) + (x.trabajo_id ? ' (#' + x.trabajo_id + ')' : '') : '') +
+          (x.donde ? ' · ' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.donde) + '</a>' : esc(x.donde)) : '') +
+          (x.modelo ? ' · para ' + esc(x.modelo) : '') + (x.ofertas && x.ofertas.length ? ' · ' + x.ofertas.length + ' tiendas' : '') +
+          (x.nota && x.origen !== 'ia' ? '<br><span class="small">' + esc(x.nota) + '</span>' : '') +
+          (x.ofertas && x.ofertas.length ? '<ul class="small">' + listaOfertas(x.ofertas, 6) + '</ul>' : '') + '</span></div>';
+      }).join('') : '<p class="small">Sin precios todavía.</p>') + '</div>';
+      s.querySelector('#hp').innerHTML = h;
+    }
+    s.querySelector('#hp').addEventListener('click', function (e) {
+      var b;
+      if (e.target.closest('[data-hp-buscar]')) {
+        if (buscando) return;
+        buscando = true; res = null; pintarH();
+        comprobarPrecio(id, '', true).then(function (r) { res = r; return recargarPrecios(); })
+          .catch(function (er) { res = {error: er.message}; }).then(function () { buscando = false; pintarH(); });
+        return;
+      }
+      if ((b = e.target.closest('[data-hp-ref]')) && res && res.ofertas) {
+        P.conBoton(b, async function () {
+          var r = await sb.from('piezas').update({precio_min: res.min, precio_max: res.max, revisado: hoyISO(),
+            fuente: 'ChatGPT en ' + res.ofertas.length + ' tiendas, ' + diaCorto(hoyISO())}).eq('id', id);
+          if (r.error) throw r.error;
+        }).then(function () { P.aviso('Precio de referencia actualizado.'); return cargar(); }).then(function () { res = null; pintarH(); }).catch(function () {});
+        return;
+      }
+      if ((b = e.target.closest('[data-hp-apuntar]'))) {
+        var imp = Number(s.querySelector('#hp-imp').value), hasta = Number(s.querySelector('#hp-hasta').value) || null;
+        var donde = s.querySelector('#hp-donde').value.trim(), url = s.querySelector('#hp-url').value.trim();
+        if (!(imp >= 0.5)) { P.aviso('Pon el precio.', true); return; }
+        if (hasta != null && hasta < imp) { P.aviso('«Hasta» tiene que ser mayor que el precio.', true); return; }
+        if (donde.length < 2) { P.aviso('Di dónde lo has visto.', true); return; }
+        if (url && !/^https:\/\//i.test(url)) { P.aviso('El enlace tiene que empezar por https://', true); return; }
+        P.conBoton(b, async function () {
+          var r = await sb.from('piezas_precios').insert({pieza_id: id, importe: imp, hasta: hasta && hasta > imp ? hasta : null, origen: 'tienda', donde: donde, url: url || null});
+          if (r.error) throw r.error;
+          r = await sb.from('piezas').update({precio_min: imp, precio_max: hasta || imp, revisado: hoyISO(), fuente: donde + ' (apuntado a mano)'}).eq('id', id);
+          if (r.error) throw r.error;
+        }).then(function () { P.aviso('Precio apuntado.'); return cargar(); }).then(pintarH).catch(function () {});
+      }
+    });
+    pintarH();
+  }
+
+  // Averías de la tarifa con el precio de la pieza viejo o que no encaja con lo que cuesta de verdad
+  function avisosPrecios() {
+    if (!E.ppOk) return '';
+    var viejos = [], fuera = [], sinPieza = [];
+    E.tarifa.forEach(function (x) {
+      if (!x.activa) return;
+      [['pieza_id', 'pieza_txt', 'pieza_coste'], ['alt_pieza_id', 'alt_pieza_txt', 'alt_pieza_coste']].forEach(function (c) {
+        if (!P.llevaPieza(x[c[1]] || '') || (c[0] === 'alt_pieza_id' && !x.alt_precio)) return;
+        if (!x[c[0]]) { sinPieza.push(x); return; }
+        var h = precioActual(x[c[0]]);
+        if (!h || diasDesde(h.fecha) > DIAS_PRECIO) { viejos.push({x: x, id: x[c[0]], h: h}); return; }
+        var coste = Number(x[c[2]]), min = Number(h.importe), max = Number(h.hasta || h.importe);
+        if (coste + 0.5 < min || coste > max * 1.15 + 1) fuera.push({x: x, campo: c[2], coste: coste, min: min, max: max});
+      });
+    });
+    if (!viejos.length && !fuera.length && !sinPieza.length) return '';
+    var fila = function (izq, btn) { return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:8px 0;border-top:1px solid var(--line)"><span>' + izq + '</span>' + btn + '</div>'; };
+    return '<div class="card"><h3 style="font-size:16px">Precios de las piezas de tu tarifa</h3><p class="small">El coste de la pieza de cada avería tiene que ser el precio real de hoy: es lo que le pagas al técnico por ella. Los precios de tienda de hace más de ' + DIAS_PRECIO + ' días se avisan para revisarlos.</p>' +
+      fuera.map(function (a) {
+        return fila('<b>' + esc(P.aparato(a.x.aparato).n) + ' · ' + esc(a.x.nombre) + '</b><br><span class="small">Tu coste: ' + eur(a.coste) + ' · en tiendas: ' + rangoEur(a.min, a.max) + (a.coste < a.min ? ' (más barato que la tienda más barata)' : ' (más caro que en tiendas)') + '</span>',
+          '<button type="button" class="btn btn-ghost btn-sm" data-coste-taf="' + a.x.id + '" data-campo="' + a.campo + '" data-valor="' + (a.coste < a.min ? a.min : a.max) + '">Poner ' + eur(a.coste < a.min ? a.min : a.max) + '</button>');
+      }).join('') +
+      viejos.map(function (a) {
+        return fila('<b>' + esc(P.aparato(a.x.aparato).n) + ' · ' + esc(a.x.nombre) + '</b><br><span class="small">Precio de la pieza: ' + (a.h ? rangoEur(a.h.importe, a.h.hasta) + ', ' + haceDias(a.h.fecha) : 'sin precio') + '</span>',
+          '<button type="button" class="btn btn-ghost btn-sm" data-hist-pz="' + a.id + '">Comprobar</button>');
+      }).join('') +
+      sinPieza.map(function (x) {
+        return fila('<b>' + esc(P.aparato(x.aparato).n) + ' · ' + esc(x.nombre) + '</b><br><span class="small">No está enlazada con ninguna pieza del catálogo: no se puede comprobar su precio.</span>',
+          '<button type="button" class="btn btn-ghost btn-sm" data-ir="tarifa">Enlazar</button>');
+      }).join('') + '</div>';
+  }
+
   function nuevaAveria() {
     var s = P.abrirHoja(P.cabeceraHoja('Añadir avería a la tarifa') +
       '<form id="f-taf" style="display:grid;gap:12px"><div class="field"><label for="ta-ap">Aparato</label><select id="ta-ap" required>' + Object.keys(P.APARATOS).map(function (k) { return '<option value="' + k + '">' + P.APARATOS[k].n + '</option>'; }).join('') + '</select></div>' +
@@ -1230,6 +1475,7 @@
     if ((b = e.target.closest('[data-filtro-wa]'))) { E.filtroWa = b.getAttribute('data-filtro-wa'); pintar(); return; }
     if ((b = e.target.closest('[data-filtro-pz]'))) { E.filtroPz = b.getAttribute('data-filtro-pz'); pintar(); return; }
     if ((b = e.target.closest('[data-editar-pz]'))) { editarPieza(Number(b.getAttribute('data-editar-pz'))); return; }
+    if ((b = e.target.closest('[data-hist-pz]'))) { historialPieza(Number(b.getAttribute('data-hist-pz'))); return; }
     if ((b = e.target.closest('[data-entrada]'))) { verEntrada(Number(b.getAttribute('data-entrada'))); return; }
     if ((b = e.target.closest('[data-trabajo]')) && b.getAttribute('data-trabajo')) { verTrabajo(Number(b.getAttribute('data-trabajo'))); return; }
     if ((b = e.target.closest('[data-copiar]'))) { copiar(b.getAttribute('data-copiar')); return; }
@@ -1297,7 +1543,7 @@
     if (e.target.closest('[data-nueva-averia]')) { nuevaAveria(); return; }
     if ((b = e.target.closest('[data-guardar-taf]'))) {
       var fila = b.closest('[data-taf]'), datos = {};
-      fila.querySelectorAll('[data-k]').forEach(function (i) { datos[i.getAttribute('data-k')] = i.type === 'number' ? Number(i.value) : i.value.trim(); });
+      fila.querySelectorAll('[data-k]').forEach(function (i) { datos[i.getAttribute('data-k')] = i.hasAttribute('data-num') ? (i.value === '' ? null : Number(i.value)) : i.type === 'number' ? Number(i.value) : i.value.trim(); });
       P.conBoton(b, async function () {
         var r = await sb.from('tarifa').update(datos).eq('id', Number(b.getAttribute('data-guardar-taf')));
         if (r.error) throw r.error;

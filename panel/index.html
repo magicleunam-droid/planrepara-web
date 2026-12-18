@@ -64,6 +64,13 @@ button.kpi:hover{border-color:var(--green)}
 .pz-row:first-of-type{border-top:0}
 .pz-row small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .pz-dato small,.pz-donde>small{margin:0 0 4px;font-weight:600}
+.pz-btns{display:grid;gap:6px;justify-items:end}
+.real{background:#F5F8FB;border-radius:12px;padding:10px 12px;font-size:13.5px;display:grid;gap:6px}
+.real p{margin:0}.real ul{margin:0;padding-left:18px;display:grid;gap:3px}.real .pending{margin:0}.real .acciones{margin:0}
+.taf-pz{grid-column:1/-1;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.taf-pz select{padding:6px 8px;font-size:13px;max-width:280px}
+.hp-fila{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;font-size:13.5px;padding:8px 0;border-top:1px solid var(--line)}
+.hp-fila ul{margin:4px 0 0;padding-left:18px}
 .pz-donde .chip{display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;font-size:12.5px;text-decoration:none;color:inherit}
 .pz-buscar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
 .pz-buscar input{max-width:340px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:15px}
@@ -136,6 +143,6 @@ button.kpi:hover{border-color:var(--green)}
 <div id="raiz"><div class="loading"><span class="spin" aria-label="Cargando"></span></div></div>
 <script src="../app/supabase.js"></script>
 <script src="../app/comun.js?v=2"></script>
-<script src="panel.js?v=2"></script>
+<script src="panel.js?v=3"></script>
 </body>
 </html>
