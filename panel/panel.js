@@ -171,7 +171,8 @@
           sb.from('entradas_whatsapp').select('*').order('ultimo_mensaje', {ascending: false}).limit(300),
           sb.from('revisiones_ia').select('id, creado, origen, coste_usd, acierto, error, entrada_id').gte('creado', inicioDeMes()).order('id', {ascending: false}),
           sb.from('piezas').select('*').order('nombre'),
-          sb.from('proveedores').select('*').order('nombre')
+          sb.from('proveedores').select('*').order('nombre'),
+          sb.from('cobros').select('*').order('id', {ascending: false}).limit(500)
         ]);
         r.slice(0, 7).forEach(function (x) { if (x.error) throw x.error; });
         // La bandeja de WhatsApp es opcional: si aún no está instalada, el resto del panel funciona igual
@@ -179,6 +180,7 @@
         E.revisiones = r[8].error ? [] : r[8].data;
         // El catálogo de piezas también es opcional (cambio 007)
         E.pzOk = !r[9].error; E.piezas = r[9].error ? [] : r[9].data; E.proveedores = r[10].error ? [] : r[10].data;
+        E.cobrosOk = !r[11].error; E.cobros = r[11].error ? [] : r[11].data;
         E.tecnicos = r[0].data; E.trabajos = r[1].data; E.cambios = r[3].data; E.pagos = r[4].data; E.tarifa = r[5].data;
         E.privado = {}; r[2].data.forEach(function (x) { E.privado[x.trabajo_id] = x; });
         E.aj = r[6].data; ['iva', 'servicio', 'comision', 'visita_no_aceptada'].forEach(function (k) { E.aj[k] = Number(E.aj[k]); });
@@ -233,6 +235,9 @@
     var buscando = T.filter(function (t) { return t.estado === 'publicado'; }).length;
     var curso = T.filter(function (t) { return t.estado === 'asignado'; }).length;
     var senales = T.filter(senalPendiente).length;
+    var permisos = T.filter(function (t) { return t.permiso_estado === 'pendiente'; }).length;
+    var porCobrar = T.filter(restoPendiente).reduce(function (s, t) { return s + porPagarCliente(t); }, 0);
+    var repetidos = E.cobros.filter(function (c) { return c.estado === 'repetido'; }).length;
     var sinConf = T.filter(function (t) { return t.estado === 'terminado' && !t.cliente_confirma; }).length;
     var debes = E.pagos.filter(function (p) { return p.estado === 'pendiente'; }).reduce(function (s, p) { return s + Number(p.importe); }, 0);
     var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
@@ -243,15 +248,19 @@
       '<button type="button" class="btn btn-green" data-nuevo>' + ic('plus') + 'Nuevo trabajo</button></div>' +
       '<div class="kpis">' + k('whatsapp', E.entradas.filter(waPendiente).length, 'Clientes de WhatsApp por atender', true) + k('tecnicos', n.tecnicos, 'Técnicos por aprobar', true) + k('cambios', n.cambios, 'Cambios de avería por revisar', true) +
       k('trabajos', esperando, 'Presupuestos esperando al cliente') + k('trabajos', buscando, 'Trabajos buscando técnico', true) + (senales ? k('trabajos', senales, 'Señales por cobrar', true) : '') +
+      (permisos ? k('trabajos', permisos, 'Piezas más caras por aprobar', true) : '') + (repetidos ? k('trabajos', repetidos, 'Pagos repetidos: devuélvelos en Stripe', true) : '') +
       k('trabajos', curso, 'Reparaciones en curso') + k('trabajos', sinConf, 'Terminados sin confirmar') +
       '<button type="button" class="kpi" data-ir="pagos"><b>' + eur(debes) + '</b><span>Por pagar a técnicos (+ IVA)</span></button>' +
+      '<button type="button" class="kpi" data-ir="trabajos"><b>' + eur(porCobrar) + '</b><span>Por cobrar a clientes (reparados)</span></button>' +
       '<div class="kpi"><b>' + eur(facturado) + '</b><span>Reparaciones terminadas este mes (' + hechosMes.length + ')</span></div></div>' +
       '<div class="card"><h3 style="font-size:16px">Cómo funciona</h3><ol style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px">' +
       '<li>Un cliente te escribe por WhatsApp: el asistente le pregunta aparato, avería, modelo, vídeo y barrio, y te deja en <b>WhatsApp</b> la propuesta de diagnóstico. Ábrelo, revisa y pulsa <b>Crear trabajo</b> (o usa <b>Nuevo trabajo</b> si te llega por otro lado).</li>' +
       '<li>Envíale el enlace de su ficha por WhatsApp (botón verde). Cuando <b>acepta el precio</b>, el trabajo sale solo a los técnicos de su zona.</li>' +
       '<li>Si hay que encargar la pieza, el cliente ve cuánto suele tardar antes de aceptar. Si es cara, pídele la <b>señal</b> y márcala como pagada: hasta entonces el técnico no la encarga. Cuando el técnico dice qué día la tiene, avisa al cliente desde el trabajo.</li>' +
       '<li>Si un técnico dice que la avería es otra, te llega a <b>Cambios de avería</b>: pones el precio y se lo mandas al cliente.</li>' +
-      '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>';
+      '<li>El cliente paga a Plan Repara desde su ficha: <b>Bizum o tarjeta</b> (se marca solo) o <b>transferencia</b> a tu cuenta (la marcas tú al verla en el banco). Nunca en mano al técnico.</li>' +
+      '<li>Si una pieza le cuesta más al técnico, te pide permiso <b>antes de comprarla</b>, con la captura del precio. Tú apruebas o no. El cliente siempre paga lo mismo.</li>' +
+      '<li>Cuando el técnico termina y el cliente confirma, el pago aparece en <b>Pagos</b>.</li></ol></div>' + avisosPiezas();
   }
 
   // ---------- WhatsApp: clientes que escriben ----------
@@ -519,6 +528,88 @@
   function botonWa(pv, texto, etiqueta) {
     return pv.telefono ? '<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(texto) + '">' + ic('wa') + esc(etiqueta) + '</a>' : '';
   }
+  // Lo que le queda por pagar al cliente (el precio menos la señal, si la pagó)
+  function porPagarCliente(t) { return Math.round((Number(t.precio || 0) - (t.senal_pagada ? Number(t.senal || 0) : 0)) * 100) / 100; }
+  function restoPendiente(t) { return t.estado === 'terminado' && !t.pagado; }
+  var COMO = {bizum: 'Bizum', tarjeta: 'tarjeta', transferencia: 'transferencia', online: 'pago online', otro: 'otro'};
+  function como(m) { return m ? ' (' + esc(COMO[m] || m) + ')' : ''; }
+
+  // Lo que dicen las tiendas y los tiques de otros técnicos para esa pieza
+  function referenciasPieza(t) {
+    var k = limpio(t.pieza_txt || ''), out = [];
+    var pz = E.piezas.filter(function (p) { var n = limpio(p.nombre); return p.aparato === t.aparato && n.length > 3 && (k.indexOf(n) >= 0 || n.indexOf(k) >= 0); });
+    pz.forEach(function (p) {
+      if (p.precio_min != null || p.precio_max != null) out.push('Catálogo «' + esc(p.nombre) + '»: ' + (p.precio_min != null ? eur(p.precio_min) : '?') + ' – ' + (p.precio_max != null ? eur(p.precio_max) : '?'));
+    });
+    var tiques = E.trabajos.filter(function (x) { return x.id !== t.id && x.aparato === t.aparato && x.pieza_tique != null && limpio(x.pieza_txt || '') === k; }).map(function (x) { return Number(x.pieza_tique); });
+    if (tiques.length) out.push('Tiques de otros técnicos (' + tiques.length + '): ' + eur(Math.min.apply(null, tiques)) + ' – ' + eur(Math.max.apply(null, tiques)) + ', media ' + eur(tiques.reduce(function (a, b) { return a + b; }, 0) / tiques.length));
+    return out.length ? '<p class="small">' + out.join('<br>') + '</p>' : '<p class="small">No tenemos otros precios de esta pieza: compara con su captura.</p>';
+  }
+
+  // Permiso: el técnico dice que la pieza le cuesta más que lo calculado
+  function bloquePermiso(t) {
+    if (!t.permiso_estado) return '';
+    var base = Number(t.pieza_coste || 0), dif = Number(t.permiso_importe || 0) - base;
+    var filas = [['Calculada', eur(base)], ['Pide', '<b>' + eur(t.permiso_importe) + '</b> (+' + eur(dif) + ')'], ['Dónde', esc(t.permiso_donde || '—')], ['Pedido', P.fecha(t.permiso_pedido, true)]];
+    if (t.permiso_estado !== 'pendiente') filas.push(['Respuesta', (t.permiso_estado === 'aprobado' ? '<b style="color:var(--green-ink)">Aprobado</b>' : '<b style="color:var(--red)">No aprobado</b>') + (t.permiso_nota ? ' · ' + esc(t.permiso_nota) : '')]);
+    var h = '<div class="blk"><h4>' + (t.permiso_estado === 'pendiente' ? 'El técnico pide más por la pieza' : 'Permiso de la pieza') + '</h4><dl class="kv">' +
+      filas.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>';
+    if (t.permiso_prueba) h += '<div class="acciones"><button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.permiso_prueba) + '">' + ic('camera') + 'Ver la captura del precio</button></div>';
+    if (t.permiso_estado === 'pendiente') {
+      h += referenciasPieza(t) +
+        '<p class="small">El cliente paga lo mismo. Si apruebas, le pagamos la diferencia al técnico, como mucho hasta lo que diga el tique. Si no te cuadra, no lo apruebes y dile por qué.</p>' +
+        '<div class="field"><label for="perm-nota">Nota para el técnico (obligatoria si no lo apruebas)</label><input id="perm-nota" maxlength="300" placeholder="Ej.: en Recambios Gràcia está a 55 €"></div>' +
+        '<div class="acciones"><button type="button" class="btn btn-green btn-sm" data-acc="perm-si">' + ic('check') + 'Aprobar ' + eur(t.permiso_importe) + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-acc="perm-no">No aprobar</button></div>';
+    }
+    return h + '</div>';
+  }
+
+  // Cobro al cliente: señal y resto
+  function bloqueCobro(t) {
+    if (['terminado', 'cobrado'].indexOf(t.estado) < 0 && !(Number(t.senal) > 0 && t.senal_pagada)) return '';
+    var filas = [], acc = [], cs = E.cobros.filter(function (c) { return c.trabajo_id === t.id; });
+    if (Number(t.senal) > 0) filas.push(['Señal', eur(t.senal) + (t.senal_pagada ? ' · pagada el ' + P.fecha(t.senal_pagada) + como(t.senal_como) : ' · pendiente')]);
+    if (['terminado', 'cobrado'].indexOf(t.estado) >= 0) {
+      filas.push([t.senal_pagada ? 'Resto' : 'Precio', eur(porPagarCliente(t)) + (t.pagado ? ' · pagado el ' + P.fecha(t.pagado) + como(t.pagado_como) : ' · <b style="color:var(--red)">pendiente</b>')]);
+      if (restoPendiente(t)) acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="cobro-resto">' + ic('check') + 'Ha pagado ' + eur(porPagarCliente(t)) + ' (transferencia u otro)</button>');
+    }
+    var rep = cs.filter(function (c) { return c.estado === 'repetido'; });
+    var h = '<div class="blk"><h4>Cobro al cliente</h4><dl class="kv">' + filas.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>';
+    if (rep.length) h += '<div class="pending">' + ic('alert') + '<div><b>Ha pagado dos veces (' + rep.map(function (c) { return eur(c.importe); }).join(', ') + ')</b><small>Devuélvele el pago repetido desde Stripe → Pagos.</small></div></div>';
+    return h + (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : '') + '</div>';
+  }
+
+  // Piezas que en los tiques salen bastante más caras o más baratas que en la tarifa
+  function avisosPiezas() {
+    var grupos = {};
+    E.trabajos.forEach(function (t) {
+      if (t.pieza_tique == null || !P.llevaPieza(t.pieza_txt)) return;
+      var k = t.aparato + '|' + limpio(t.pieza_txt);
+      (grupos[k] = grupos[k] || {aparato: t.aparato, pieza: t.pieza_txt, tiques: []}).tiques.push(Number(t.pieza_tique));
+    });
+    var avisos = [];
+    Object.keys(grupos).forEach(function (k) {
+      var g = grupos[k];
+      if (g.tiques.length < 2) return;
+      var media = g.tiques.reduce(function (a, b) { return a + b; }, 0) / g.tiques.length;
+      E.tarifa.forEach(function (x) {
+        [['pieza_txt', 'pieza_coste'], ['alt_pieza_txt', 'alt_pieza_coste']].forEach(function (c) {
+          if (x.aparato !== g.aparato || limpio(x[c[0]] || '') !== limpio(g.pieza) || x[c[1]] == null) return;
+          var dif = media - Number(x[c[1]]);
+          if (Math.abs(dif) > Math.max(5, Number(x[c[1]]) * 0.15)) avisos.push({x: x, campo: c[1], media: Math.round(media * 100) / 100, n: g.tiques.length, pieza: g.pieza, dif: dif});
+        });
+      });
+    });
+    if (!avisos.length) return '';
+    return '<div class="card"><h3 style="font-size:16px">Precios de piezas a revisar</h3><p class="small">Según los tiques de los técnicos, estas piezas cuestan distinto de lo que tienes en la tarifa. Si la pieza sale más cara, quizá debas subir el precio al cliente.</p>' +
+      avisos.map(function (a) {
+        return '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;padding:8px 0;border-top:1px solid var(--line)"><span><b>' + esc(P.aparato(a.x.aparato).n) + ' · ' + esc(a.pieza) + '</b><br>' +
+          '<span class="small">Tarifa: ' + eur(a.x[a.campo]) + ' · Tiques (' + a.n + '): media ' + eur(a.media) + ' (' + (a.dif > 0 ? '+' : '') + eur(a.dif) + ')</span></span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-coste-taf="' + a.x.id + '" data-campo="' + a.campo + '" data-valor="' + a.media + '">Poner ' + eur(a.media) + '</button></div>';
+      }).join('') + '</div>';
+  }
+
   function bloquePieza(t, pv) {
     var lleva = P.llevaPieza(t.pieza_txt), senal = Number(t.senal) > 0;
     if (!lleva && !senal && !t.pieza_puesta) return '';
@@ -526,14 +617,16 @@
     if (senal) {
       filas.push(['Señal', eur(t.senal) + (t.senal_pagada ? ' · pagada el ' + P.fecha(t.senal_pagada) : ' · <b style="color:var(--red)">pendiente</b>')]);
       if (senalPendiente(t)) acc.push(botonWa(pv, textoWhatsApp(t, pv, 'senal'), 'Pedirle la señal'),
-        '<button type="button" class="btn btn-ghost btn-sm" data-acc="senal">' + ic('check') + 'Ya ha pagado la señal</button>');
+        '<button type="button" class="btn btn-ghost btn-sm" data-acc="senal">' + ic('check') + 'Ha pagado la señal (transferencia u otro)</button>');
     }
     if (lleva && t.tecnico_id && ['asignado', 'terminado', 'cobrado'].indexOf(t.estado) >= 0) {
-      filas.push(['El técnico la tiene', esc(t.pieza_llega ? diaPieza(t.pieza_llega) : 'Aún no lo ha dicho')]);
+      if (t.estado === 'asignado' || t.pieza_llega) filas.push(['El técnico la tiene', esc(t.pieza_llega ? diaPieza(t.pieza_llega) : 'Aún no lo ha dicho')]);
       if (t.pieza_llega && t.estado === 'asignado') acc.push(botonWa(pv, textoWhatsApp(t, pv, 'pieza'), 'Avisar al cliente del día'));
     }
     if (t.pieza_puesta) filas.push(['Pieza puesta', esc(t.pieza_puesta)]);
+    if (t.pieza_tique != null) filas.push(['Tique de la pieza', eur(t.pieza_tique) + ' (calculada ' + eur(t.pieza_coste) + (t.pieza_aprobada != null ? ', aprobada hasta ' + eur(t.pieza_aprobada) : '') + ')']);
     if (t.foto_pieza_path) acc.push('<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_pieza_path) + '">' + ic('camera') + 'Ver la foto de la pieza</button>');
+    if (t.foto_tique_path) acc.push('<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_tique_path) + '">' + ic('camera') + 'Ver el tique</button>');
     return '<div class="blk"><h4>Pieza</h4><dl class="kv">' + filas.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + f[1] + '</dd>'; }).join('') + '</dl>' +
       (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : '') + '</div>';
   }
@@ -544,7 +637,7 @@
     if (tipo === 'cambio') return 'Hola ' + nombre + ', el técnico ha encontrado una avería distinta en tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Aquí tienes el nuevo precio cerrado para que decidas: ' + enlace;
     if (tipo === 'pieza') return 'Hola ' + nombre + ', ' + (t.pieza_llega <= P.hoyMadrid() ? 'el técnico ya tiene la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() : 'la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' llega ' + diaPieza(t.pieza_llega)) +
       '. El técnico te llamará para quedar. Puedes seguirlo aquí: ' + enlace;
-    if (tipo === 'senal') return 'Hola ' + nombre + ', para encargar la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' necesitamos la señal de ' + eur(t.senal) + ', que se descuenta del precio final. ';
+    if (tipo === 'senal') return 'Hola ' + nombre + ', para encargar la pieza de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' necesitamos la señal de ' + eur(t.senal) + ', que se descuenta del precio final.' + (E.aj.pago_online || E.aj.iban ? ' Puedes pagarla aquí con Bizum, tarjeta o transferencia: ' + enlace : ' ');
     if (eligiendo(t)) return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + '. Tienes dos opciones con precio cerrado y 12 meses de garantía: ' + t.opcion.toLowerCase() + ' (' + eur(t.precio) + ')' + (/^h?o/i.test(t.alt_opcion) ? ' u ' : ' o ') + t.alt_opcion.toLowerCase() + ' (' + eur(t.alt_precio) + ').' + textoPiezaCliente(t) + ' Puedes elegir aquí: ' + enlace;
     return 'Hola ' + nombre + ', soy de Plan Repara. Ya tenemos el diagnóstico de tu ' + P.aparato(t.aparato).n.toLowerCase() + ' con el precio cerrado y 12 meses de garantía.' + textoPiezaCliente(t) + ' Puedes verlo y aceptarlo aquí: ' + enlace;
   }
@@ -564,7 +657,7 @@
     else if (t.estado === 'borrador') acc.push('<button type="button" class="btn btn-green btn-sm" data-acc="publicar">' + ic('share') + 'El cliente ya aceptó: publicar</button>', '<button type="button" class="btn btn-ghost btn-sm" data-acc="editar">Editar</button>');
     if (t.estado === 'publicado') acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="despublicar">Volver a «esperando al cliente»</button>');
     if (t.estado === 'asignado') acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="reasignar">Quitar al técnico y volver a publicar</button>');
-    if (t.estado === 'terminado' && !t.cliente_confirma) acc.push('<button type="button" class="btn btn-green btn-sm" data-acc="confirmar">El cliente confirmó por teléfono</button>');
+    if (t.estado === 'terminado' && !t.cliente_confirma && !t.pagado) acc.push('<button type="button" class="btn btn-ghost btn-sm" data-acc="confirmar">El cliente confirmó que funciona (aún sin pagar)</button>');
     if (['borrador', 'publicado', 'asignado'].indexOf(t.estado) >= 0) acc.push('<button type="button" class="btn btn-red btn-sm" data-acc="cancelar">Cancelar el trabajo</button>');
     var s = P.abrirHoja(P.cabeceraHoja('#' + t.id + ' · ' + a.n + (t.marca_modelo ? ' · ' + t.marca_modelo : ''), 'Creado el ' + P.fecha(t.creado, true)) +
       '<div>' + tagEstado(t.estado) + (t.presupuesto_aceptado ? ' <span class="tagp">Precio aceptado ' + P.fecha(t.presupuesto_aceptado) + '</span>' : '') + '</div>' +
@@ -585,7 +678,7 @@
             t.pieza_txt ? esc(t.pieza_txt) + (Number(t.pieza_coste) ? ' (~' + eur(t.pieza_coste) + ')' : '') : '',
             t.tiempo ? esc(t.tiempo) : ''
           ].filter(Boolean).join(' · ') + '</p></div>') +
-      bloquePieza(t, pv) +
+      bloquePieza(t, pv) + bloquePermiso(t) + bloqueCobro(t) +
       '<div class="blk"><h4>Técnico</h4><p>' + (te ? '<b>' + esc(te.nombre) + '</b> · <a href="https://wa.me/' + P.waNumero(te.telefono) + '" target="_blank" rel="noopener">' + esc(te.telefono || '') + '</a>' : 'Sin técnico todavía') + '</p>' +
       (t.foto_final_path ? '<button type="button" class="btn btn-ghost btn-sm" data-foto="' + esc(t.foto_final_path) + '">' + ic('camera') + 'Ver la foto final</button>' : '') + '</div>' +
       (cambios.length ? '<div class="blk"><h4>Cambios de avería</h4>' + cambios.map(function (c) {
@@ -622,13 +715,51 @@
     if (acc === 'despublicar') cambios = {estado: 'borrador'};
     if (acc === 'reasignar') { cambios = {estado: 'publicado', tecnico_id: null, asignado: null, publicado: ahora, pieza_llega: null}; pregunta = 'El técnico dejará de ver este trabajo y volverá a salir a los técnicos de la zona. ¿Seguimos?'; }
     if (acc === 'confirmar') cambios = {cliente_confirma: ahora};
-    if (acc === 'senal') { cambios = {senal_pagada: ahora}; pregunta = '¿Confirmas que el cliente ha pagado la señal de ' + eur(t.senal) + '? El técnico ya podrá encargar la pieza.'; }
+    if (acc === 'senal' || acc === 'cobro-resto') {
+      var tipo = acc === 'senal' ? 'senal' : 'resto';
+      var imp = tipo === 'senal' ? Number(t.senal) : porPagarCliente(t);
+      formaDePago(tipo === 'senal' ? 'Ha pagado la señal' : 'Ha pagado la reparación', imp, function (metodo) {
+        return (async function () {
+          var r = await sb.rpc('admin_cobro_manual', {p_trabajo: id, p_tipo: tipo, p_metodo: metodo});
+          if (r.error) throw r.error;
+        })().then(function () { P.aviso(tipo === 'senal' ? 'Señal apuntada. El técnico ya puede encargar la pieza.' : 'Cobro apuntado. Trabajo cobrado.'); return cargar(); }).then(function () { verTrabajo(id); });
+      });
+      return;
+    }
+    if (acc === 'perm-si' || acc === 'perm-no') {
+      var nota = (s.querySelector('#perm-nota') || {}).value || '';
+      if (acc === 'perm-no' && nota.trim().length < 3) { P.aviso('Escribe en la nota por qué no lo apruebas.', true); return; }
+      P.conBoton(b, async function () {
+        var r = await sb.rpc('admin_permiso_pieza', {p_trabajo: id, p_aprueba: acc === 'perm-si', p_nota: nota.trim() || null});
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso(acc === 'perm-si' ? 'Aprobado. El técnico ya lo ve.' : 'No aprobado. El técnico ve tu nota.'); return cargar(); }).then(function () { verTrabajo(id); }).catch(function () {});
+      return;
+    }
     if (acc === 'cancelar') { cambios = {estado: 'cancelado'}; pregunta = '¿Cancelar este trabajo? El cliente verá la ficha como cerrada.'; }
     if (!cambios || (pregunta && !window.confirm(pregunta))) return;
     P.conBoton(b, async function () {
       var r = await sb.from('trabajos').update(cambios).eq('id', id);
       if (r.error) throw r.error;
     }).then(function () { P.aviso('Hecho.'); return cargar(); }).then(function () { verTrabajo(id); }).catch(function () {});
+  }
+
+  // ¿Cómo ha pagado? (lo que pagan con Bizum o tarjeta en la ficha se marca solo)
+  function formaDePago(titulo, importe, hacer) {
+    var s = P.abrirHoja(P.cabeceraHoja(titulo, eur(importe)) +
+      '<p>Márcalo solo cuando lo veas en tu banco. Lo que el cliente paga con Bizum o tarjeta desde su ficha se marca solo.</p>' +
+      '<div class="field"><label for="fp-como">¿Cómo ha pagado?</label><select id="fp-como"><option value="transferencia">Transferencia a la cuenta de Plan Repara</option><option value="bizum">Bizum a Plan Repara</option><option value="tarjeta">Tarjeta (datáfono de Plan Repara)</option><option value="otro">Otro</option></select></div>' +
+      '<button type="button" class="btn btn-green btn-block" id="fp-ok">' + ic('check') + 'Sí, lo he recibido</button><button type="button" class="btn btn-ghost btn-block" data-cerrar>Cancelar</button>', titulo);
+    var ok = s.querySelector('#fp-ok');
+    ok.addEventListener('click', function () {
+      P.conBoton(ok, function () { return hacer(s.querySelector('#fp-como').value); }).catch(function () {});
+    });
+  }
+
+  function ibanValido(iban) {
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
+    var r = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, function (c) { return String(c.charCodeAt(0) - 55); }), resto = 0;
+    for (var i = 0; i < r.length; i++) resto = (resto * 10 + Number(r[i])) % 97;
+    return resto === 1;
   }
 
   function copiar(txt) {
@@ -776,6 +907,9 @@
           pieza_dias: pdias.value === '' ? null : Number(pdias.value), senal: Number(v('n-senal') || 0)
         };
         if (datos.senal > Math.min(datos.precio, dosOp.checked ? Number(v('n-aprecio')) : Infinity)) throw new Error('La señal no puede ser mayor que el precio.');
+        // Lo que vale la pieza es lo que le pagamos al técnico por ella: sin eso, no hay tope
+        if (P.llevaPieza(datos.pieza_txt) && !(datos.pieza_coste > 0)) throw new Error('Pon el coste de la pieza (con IVA). Es lo que le pagamos al técnico por ella.');
+        if (dosOp.checked && P.llevaPieza(v('n-apieza')) && !(Number(v('n-apcoste')) > 0)) throw new Error('Pon el coste de la pieza de la opción 2 (con IVA).');
         if (dosOp.checked) {
           if (modo === 'publicar') throw new Error('Si el cliente ya ha elegido, desmarca «Dar a elegir» y deja solo la opción que eligió.');
           if (Number(v('n-aprecio')) === Number(v('n-precio'))) throw new Error('Las dos opciones tienen el mismo precio. Revisa la opción 2.');
@@ -900,12 +1034,25 @@
             '<span style="display:flex;gap:8px;align-items:center"><b>' + eur(p.importe) + '</b><button type="button" class="btn btn-ghost btn-sm" data-pagar="' + p.id + '">Pagado</button></span></div>';
         }).join('') + '</article>';
     }).join('') + '</div>';
+    h += ajustesCobro();
     var pagados = E.pagos.filter(function (p) { return p.estado === 'pagado'; }).slice(0, 30);
     if (pagados.length) h += '<h2 style="font-size:17px">Últimos pagos hechos</h2><table class="tbl"><tbody>' + pagados.map(function (p) {
       var t = tec(p.tecnico_id) || {}, tr = trabajo(p.trabajo_id) || {};
       return '<tr><td>' + esc(t.nombre || '—') + '<small>#' + (tr.id || '—') + ' ' + esc(p.concepto) + '</small></td><td>' + P.fecha(p.pagado) + '</td><td class="num">' + eur(p.importe) + '</td></tr>';
     }).join('') + '</tbody></table>';
     return h;
+  }
+
+  // Cómo te pagan los clientes: tu cuenta y el pago con Bizum/tarjeta
+  function ajustesCobro() {
+    if (!E.cobrosOk) return '';
+    var a = E.aj;
+    return '<div class="card" id="aj-cobro"><h3 style="font-size:16px">Cómo te pagan los clientes</h3>' +
+      '<p class="small">Los clientes pagan siempre a Plan Repara desde su ficha, nunca al técnico. La cuenta se le enseña al cliente solo cuando tiene algo por pagar.</p>' +
+      '<div class="field"><label for="aj-iban">Tu IBAN para transferencias</label><input id="aj-iban" maxlength="34" autocomplete="off" placeholder="ES00 0000 0000 0000 0000 0000" value="' + esc(a.iban || '') + '"></div>' +
+      '<div class="field"><label for="aj-titular">A nombre de</label><input id="aj-titular" maxlength="120" value="' + esc(a.iban_titular || '') + '"></div>' +
+      '<label class="check" style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="aj-online"' + (a.pago_online ? ' checked' : '') + '><span><b>Cobro con Bizum y tarjeta (Stripe)</b><br><span class="small">Enciéndelo cuando Stripe esté listo: tu cuenta de Stripe con Bizum activado, sus dos claves puestas en Supabase y el aviso (webhook) creado.</span></span></label>' +
+      '<button type="button" class="btn btn-green" data-guardar-cobro>Guardar</button></div>';
   }
 
   // ---------- Tarifa ----------
@@ -1126,6 +1273,25 @@
         var r = await sb.from('pagos').update({estado: 'pagado', pagado: new Date().toISOString()}).eq('id', Number(b.getAttribute('data-pagar')));
         if (r.error) throw r.error;
       }).then(function () { P.aviso('Marcado como pagado.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-guardar-cobro]'))) {
+      var iban = document.getElementById('aj-iban').value.replace(/\s+/g, '').toUpperCase();
+      if (iban && !ibanValido(iban)) { P.aviso('Ese IBAN no parece correcto. Revísalo.', true); return; }
+      var datosAj = {iban: iban ? iban.replace(/(.{4})/g, '$1 ').trim() : null, iban_titular: document.getElementById('aj-titular').value.trim() || null, pago_online: document.getElementById('aj-online').checked};
+      if (datosAj.pago_online && !window.confirm('¿Ya has puesto las claves de Stripe en Supabase y creado el webhook? Si no, el botón de pagar le dará un aviso de error al cliente.')) return;
+      P.conBoton(b, async function () {
+        var r = await sb.from('ajustes').update(datosAj).eq('id', E.aj.id);
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('Guardado.'); cargar(); }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-coste-taf]'))) {
+      var cambioTaf = {}; cambioTaf[b.getAttribute('data-campo')] = Number(b.getAttribute('data-valor'));
+      P.conBoton(b, async function () {
+        var r = await sb.from('tarifa').update(cambioTaf).eq('id', Number(b.getAttribute('data-coste-taf')));
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('Coste de la pieza actualizado en la tarifa. Revisa si quieres cambiar el precio al cliente.'); cargar(); }).catch(function () {});
       return;
     }
     if (e.target.closest('[data-nueva-averia]')) { nuevaAveria(); return; }

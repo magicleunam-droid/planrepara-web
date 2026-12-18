@@ -48,6 +48,7 @@ body{background:var(--bg)}
 .opc p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
 .opc-tag{justify-self:start;font-size:12px;font-weight:700;color:var(--green-ink);background:var(--green-soft);border-radius:999px;padding:3px 10px}
 .elegida{margin:0;font-size:14px;color:var(--muted);text-align:center}
+.pago{display:grid;gap:8px}.pago .small svg{width:13px;height:13px;vertical-align:-2px}.transf{background:#F5F8FB;border-radius:12px;padding:12px}.transf p{line-height:1.65}
 </style>
 </head>
 <body>
@@ -101,12 +102,13 @@ body{background:var(--bg)}
     return txt ? '<div class="pending">' + ic('cal') + '<div><b>Hay que encargar la pieza</b><small>' + esc(txt) + '</small></div></div>' : '';
   }
   function frasePago(f) {
-    return Number(f.senal) > 0 ? 'Aceptar no te compromete a pagar nada ahora: te pediremos la señal por WhatsApp y el resto cuando funcione.'
+    return Number(f.senal) > 0 ? 'Aceptar no te compromete a pagar nada ahora: después te pediremos la señal para encargar la pieza, y el resto cuando funcione.'
       : 'Aceptar no te compromete a pagar nada ahora. Pagas cuando funcione.';
   }
   // Después de aceptar: la señal y el día de la pieza
   function piezaDespues(f) {
-    if (Number(f.senal) > 0 && !f.senal_pagada) return '<div class="pending">' + ic('euro') + '<div><b>Falta la señal para encargar la pieza</b><small>Son ' + eur(f.senal) + ' y se descuentan del precio. Te escribimos por WhatsApp para pagarla.</small></div></div>';
+    if (Number(f.senal) > 0 && !f.senal_pagada) return '<div class="pending">' + ic('euro') + '<div><b>Falta la señal para encargar la pieza</b><small>Son ' + eur(f.senal) + ' y se descuentan del precio.' +
+      (f.cobro ? ' En cuanto la pagues, el técnico la encarga.' : ' Te escribimos por WhatsApp para pagarla.') + '</small></div></div>' + bloquePago(f, 'senal');
     if (f.pieza_llega) {
       var ya = f.pieza_llega <= P.hoyMadrid();
       return '<div class="okbox">' + ic(ya ? 'check' : 'cal') + '<div><b>' + (ya ? 'El técnico ya tiene la pieza' : 'La pieza llega el ' + esc(P.diaBonito(f.pieza_llega))) + '</b><small>' +
@@ -115,6 +117,63 @@ body{background:var(--bg)}
     if (f.pieza_dias > 0) return '<div class="pending">' + ic('cal') + '<div><b>Hay que encargar la pieza</b><small>' + esc(P.textoPlazo(f.pieza_dias)) + '. Te diremos el día en cuanto el técnico la pida.</small></div></div>';
     return '';
   }
+
+  // Pagar: Bizum o tarjeta (página segura de Stripe) o transferencia a Plan Repara
+  function bloquePago(f, tipo) {
+    var c = f.cobro;
+    if (!c || (!c.online && !c.iban)) return '';
+    var importe = tipo === 'senal' ? f.senal : f.por_pagar, concepto = f.concepto + (tipo === 'senal' ? ' señal' : '');
+    var h = '<div class="pago">';
+    if (c.online) h += '<button type="button" class="btn btn-green btn-block" data-pagar="' + tipo + '">' + ic('euro') + 'Pagar ' + eur(importe) + ' con Bizum o tarjeta</button>';
+    if (c.iban) {
+      h += '<button type="button" class="btn btn-ghost btn-block" data-transf="' + tipo + '">Pagar por transferencia</button>' +
+        '<div class="blk transf" id="transf-' + tipo + '" hidden><h4>Transferencia</h4>' +
+        '<p>Importe: <b>' + eur(importe) + '</b><br>Cuenta (IBAN): <b>' + esc(c.iban) + '</b>' + (c.titular ? '<br>A nombre de: <b>' + esc(c.titular) + '</b>' : '') +
+        '<br>Concepto: <b>' + esc(concepto) + '</b></p>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-copiar="' + esc(c.iban.replace(/\s+/g, '')) + '">' + ic('copy') + 'Copiar el IBAN</button>' +
+        (tipo === 'resto' && !f.cliente_confirma ? '<button type="button" class="btn btn-green btn-block" data-hecha="1">' + ic('check') + 'Ya la he hecho: funciona todo</button>' : '') +
+        '<p class="small">Cuando nos llegue, lo verás aquí. Puede tardar uno o dos días.</p></div>';
+    }
+    return h + '<p class="small" style="text-align:center">' + ic('lock') + ' Pago seguro con Plan Repara. Con Bizum lo apruebas en la app de tu banco; los datos de tu tarjeta no pasan por nosotros. <b>Nunca pagues al técnico en mano.</b></p></div>';
+  }
+  function hechoPago(f) {
+    if (!f.pagado) return '';
+    var como = {bizum: ' con Bizum', tarjeta: ' con tarjeta', transferencia: ' por transferencia'}[f.pagado_como] || '';
+    return '<div class="okbox">' + ic('check') + '<div><b>Pagado' + como + '</b><small>Gracias. Ya no tienes nada pendiente.</small></div></div>';
+  }
+  raiz.addEventListener('click', function (e) {
+    var b;
+    if ((b = e.target.closest('[data-pagar]'))) {
+      var tipo = b.getAttribute('data-pagar');
+      P.conBoton(b, async function () {
+        var res = await sb.functions.invoke('cobros/pagar', {body: {token: token, tipo: tipo}});
+        if (res.error || !res.data || !res.data.url) {
+          var msg = 'No hemos podido abrir el pago. Prueba otra vez o escríbenos por WhatsApp.';
+          try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
+          throw new Error(msg);
+        }
+        location.href = res.data.url;
+        await new Promise(function () {}); // el botón sigue "cargando" mientras se abre Stripe
+      }).catch(function () {});
+      return;
+    }
+    if ((b = e.target.closest('[data-transf]'))) {
+      var caja = raiz.querySelector('#transf-' + b.getAttribute('data-transf'));
+      if (caja) caja.hidden = !caja.hidden;
+      return;
+    }
+    if ((b = e.target.closest('[data-copiar]'))) {
+      var txt = b.getAttribute('data-copiar');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { P.aviso('IBAN copiado.'); }, function () { P.aviso(txt); });
+      return;
+    }
+    if ((b = e.target.closest('[data-hecha]'))) {
+      P.conBoton(b, async function () {
+        var r = await sb.rpc('confirmar_funciona', {p_token: token});
+        if (r.error) throw r.error;
+      }).then(function () { P.aviso('¡Gracias! Te avisamos aquí cuando llegue la transferencia.'); cargar(); }).catch(function () {});
+    }
+  });
 
   async function cargar() {
     if (!token || token.length < 32) return noEncontrada();
@@ -185,7 +244,7 @@ body{background:var(--bg)}
             '<button type="button" class="btn ' + (i === barata ? 'btn-green' : 'btn-navy') + ' btn-block" data-opc="' + i + '">' + ic('check') + 'Elijo esta: ' + eur(o.p) + '</button></div>';
         }).join('') +
         piezaAntes(f) +
-        '<p class="small" style="text-align:center">Precio cerrado con IVA. ' + (Number(f.senal) > 0 ? 'Elegir no te compromete a pagar nada ahora: te pediremos la señal por WhatsApp y el resto cuando funcione.' : 'Elegir no te compromete a pagar nada ahora: pagas cuando funcione.') + '</p>' +
+        '<p class="small" style="text-align:center">Precio cerrado con IVA. ' + (Number(f.senal) > 0 ? 'Elegir no te compromete a pagar nada ahora: después te pediremos la señal para encargar la pieza, y el resto cuando funcione.' : 'Elegir no te compromete a pagar nada ahora: pagas cuando funcione.') + '</p>' +
         '<div class="card">' + INCLUYE + '</div>' + seguimiento(0) +
         botonWa('Tengo una duda', 'Hola, tengo una duda sobre las opciones de mi reparación.'));
       raiz.querySelectorAll('[data-opc]').forEach(function (b) {
@@ -236,10 +295,18 @@ body{background:var(--bg)}
         '<div class="card">' + INCLUYE + '</div>' + botonWa('Cambiar la hora o avisar de algo', 'Hola, quiero cambiar algo de mi reparación.'));
       return;
     }
-    // 5. Terminado: confirmar que funciona / garantía
+    // 5. Terminado: confirmar que funciona, pagar / garantía
     if (f.estado === 'terminado' || f.estado === 'cobrado') {
       var hasta = '';
       if (f.terminado) { var d = new Date(f.terminado); d.setFullYear(d.getFullYear() + 1); hasta = d.toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric'}); }
+      var paga = !f.pagado && f.cobro && (f.cobro.online || f.cobro.iban);
+      if (!f.cliente_confirma && paga) {
+        marco('¿Funciona todo bien?', 'El técnico ha terminado. Si tu ' + esc(a) + ' va bien, paga y tu garantía queda activa.',
+          seguimiento(3) + '<div class="card">' + cabeceraAparato(f) +
+          '<div class="big-price"><small>' + (f.senal_pagada ? 'Te queda por pagar (ya descontada la señal)' : 'Precio cerrado (IVA incluido)') + '</small><b>' + eur(f.por_pagar) + '</b></div>' +
+          bloquePago(f, 'resto') + botonWa('No, algo no va bien', 'Hola, el técnico ha terminado pero algo no va bien.') + '</div>');
+        return;
+      }
       if (!f.cliente_confirma) {
         marco('¿Funciona todo bien?', 'El técnico ha terminado. Confírmanos que tu ' + esc(a) + ' va bien.',
           seguimiento(3) + '<div class="card">' + cabeceraAparato(f) +
@@ -254,9 +321,10 @@ body{background:var(--bg)}
         return;
       }
       marco('Reparado', 'Gracias por confiar en Plan Repara.',
+        (paga ? '<div class="card"><div class="pending">' + ic('euro') + '<div><b>Falta el pago: ' + eur(f.por_pagar) + '</b><small>Si ya has hecho la transferencia, lo verás aquí cuando llegue.</small></div></div>' + bloquePago(f, 'resto') + '</div>' : '') +
         '<div class="card">' + cabeceraAparato(f) + '<div class="okbox">' + ic('check') + '<div><b>Garantía de 12 meses' + (hasta ? ' hasta el ' + esc(hasta) : '') + '</b><small>Si vuelve a fallar lo mismo, vamos sin coste. Guarda este enlace.</small></div></div>' +
         '<div class="diag">' + ic('wrench') + '<span>' + esc(f.diagnostico || '') + '</span></div>' +
-        (f.pieza_puesta ? '<p class="small"><b>Pieza nueva:</b> ' + esc(f.pieza_puesta) + '</p>' : '') + '</div>' +
+        (f.pieza_puesta ? '<p class="small"><b>Pieza nueva:</b> ' + esc(f.pieza_puesta) + '</p>' : '') + hechoPago(f) + '</div>' +
         botonWa('Usar la garantía', 'Hola, quiero usar la garantía de mi reparación.'));
       return;
     }
@@ -271,7 +339,22 @@ body{background:var(--bg)}
   }
 
   window.addEventListener('hashchange', function () { location.reload(); });
-  cargar();
+  var vuelta = (location.search.match(/[?&]pago=(ok|no)/) || [])[1];
+  if (vuelta) history.replaceState(null, '', location.pathname + location.hash);
+  if (vuelta === 'no') P.aviso('No se ha hecho el pago. Puedes volver a intentarlo cuando quieras.');
+  if (vuelta === 'ok') {
+    P.aviso('¡Pago hecho! Gracias. Lo estamos confirmando…');
+    var intentos = 0;
+    var mirar = async function () {
+      var r = await sb.rpc('ficha_cliente', {p_token: token});
+      if (!r.data) return cargar();
+      pintar(r.data);
+      if (r.data && r.data.cobro && ++intentos < 8) setTimeout(mirar, 3000);
+    };
+    mirar();
+  } else {
+    cargar();
+  }
 })();
 </script>
 </body>

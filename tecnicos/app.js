@@ -16,7 +16,8 @@
     'Si la avería es otra, lo avisas desde la app con una foto o un vídeo. <b>El precio nuevo lo pone siempre Plan Repara</b> y se lo envía al cliente.',
     'Si el cliente no acepta el precio nuevo en la visita, cobras <b>20 € por la visita</b>.',
     'El precio es cerrado y lo cobra Plan Repara: <b>nunca cobres nada al cliente en mano</b> ni le vendas piezas o arreglos por tu cuenta. Si lo haces, dejas de recibir trabajos.',
-    'Si no tienes la pieza, dinos desde la app qué día te llega. Al terminar, haz una foto de <b>la pieza nueva puesta y de la vieja</b> y apunta su referencia.',
+    'Si no tienes la pieza, dinos desde la app qué día te llega. Al terminar, haz una foto de <b>la pieza nueva puesta y de la vieja</b>, apunta su referencia y sube el <b>tique</b>.',
+    'Lo que cobras ya incluye la pieza al precio de nuestra tarifa. Si te cuesta más, <b>pídenos permiso antes de comprarla</b> desde la app (con la captura del precio). Si lo aprobamos, te pagamos la diferencia, hasta lo que diga el tique.',
     'Las reparaciones tienen 12 meses de garantía. Si falla lo mismo, vuelves sin coste.',
     'Necesitas estar dado de alta como autónomo o empresa y tener un seguro de responsabilidad civil en vigor.',
     'Los datos del cliente (nombre, teléfono y dirección) solo los ves cuando aceptas el trabajo y solo para hacerlo.'
@@ -367,13 +368,15 @@
           '<a href="tel:' + esc(P.telLimpio(pv.telefono)) + '">' + ic('phonecall') + esc(pv.telefono) + '</a>' +
           (pv.notas ? '<span>' + ic('doc') + esc(pv.notas) + '</span>' : '') + '</div>';
       }
-      h2 += '<div class="diag">' + ic('wrench') + '<span>' + esc(t.diagnostico || '') + (t.pieza_txt ? ' <b>Pieza:</b> ' + esc(t.pieza_txt) + '.' : '') + elegida(t) + '</span></div>' + dinero(t) + bloqueCambio(c, false) + bloquePieza(t);
+      h2 += '<div class="diag">' + ic('wrench') + '<span>' + esc(t.diagnostico || '') + (t.pieza_txt ? ' <b>Pieza:</b> ' + esc(t.pieza_txt) + '.' : '') + elegida(t) + '</span></div>' + dinero(t) + bloqueCambio(c, false) + bloquePieza(t) + bloquePrecio(t);
       if (t.estado === 'asignado') {
         var bloqueado = c && (c.estado === 'pendiente' || c.estado === 'enviado_cliente');
         h2 += '<div class="row2"><a class="btn btn-ghost" href="tel:' + esc(P.telLimpio(pv.telefono)) + '">' + ic('phonecall') + 'Llamar</a>' +
           '<a class="btn btn-ghost" href="' + P.mapa(pv.direccion || '') + '" target="_blank" rel="noopener">' + ic('nav') + 'Cómo llegar</a></div>' +
           (bloqueado ? '' : '<button type="button" class="btn btn-ghost btn-block" data-otra="' + t.id + '">' + ic('swap') + 'La avería es otra</button>') +
           '<button type="button" class="btn btn-green btn-block" data-terminar="' + t.id + '"' + (bloqueado ? ' disabled' : '') + '>' + ic('check') + 'Terminar el trabajo</button>';
+      } else if (t.estado === 'cobrado') {
+        h2 += '<div class="okbox">' + ic('check') + '<div><b>El cliente ya ha pagado a Plan Repara</b><small>Te pagamos en 48 h. Lo ves en Cobros.</small></div></div>';
       } else if (t.estado === 'terminado') {
         h2 += t.cliente_confirma ? '<div class="okbox">' + ic('check') + '<div><b>El cliente confirmó que funciona</b><small>Te pagamos en 48 h. Lo ves en Cobros.</small></div></div>'
           : '<div class="pending">' + ic('clock') + '<div><b>Esperando que el cliente confirme</b><small>Le hemos pedido que confirme que funciona. Te pagamos en 48 h desde que lo haga.</small></div></div>';
@@ -395,6 +398,40 @@
     return '<div class="pending">' + ic('wrench') + '<div><b>¿Tienes la pieza?</b><small>' + esc(t.pieza_txt) + '. ' +
       (senalPend ? 'El cliente aún no ha pagado la señal: <b>no la encargues todavía</b>, te avisamos aquí.' : 'Dinos si ya la tienes o qué día te llega, y el cliente lo verá en su ficha.') + '</small></div></div>' +
       '<button type="button" class="btn btn-ghost btn-block" data-pieza="' + t.id + '">' + ic('cal') + 'Ya la tengo / Qué día me llega</button>';
+  }
+
+  // Lo que le pagamos por la pieza y, si le cuesta más, el permiso
+  function bloquePrecio(t) {
+    if (t.estado !== 'asignado' || !P.llevaPieza(t.pieza_txt)) return '';
+    var tope = Number(t.pieza_aprobada || t.pieza_coste || 0);
+    if (t.permiso_estado === 'pendiente') return '<div class="pending">' + ic('clock') + '<div><b>Esperando nuestro permiso: ' + eur(t.permiso_importe) + '</b><small><b>No compres la pieza todavía.</b> Te contestamos aquí enseguida.</small></div></div>';
+    var h = '';
+    if (t.permiso_estado === 'aprobado') h += '<div class="okbox">' + ic('check') + '<div><b>Aprobado: te pagamos la pieza hasta ' + eur(tope) + '</b><small>Con el tique. Si te cuesta menos, te pagamos lo que diga el tique.</small></div></div>';
+    if (t.permiso_estado === 'rechazado') h += '<div class="pending">' + ic('alert') + '<div><b>No aprobado</b><small>' + esc(t.permiso_nota || '') + ' La pieza sigue calculada a ' + eur(tope) + '.</small></div></div>';
+    return h + '<p class="small">La pieza está calculada a ' + eur(tope) + '. <button type="button" class="link" data-permiso="' + t.id + '">¿Te cuesta más? Pide permiso antes de comprarla</button></p>';
+  }
+
+  function abrirPermiso(id) {
+    var t = trabajo(id);
+    if (!t) return;
+    var tope = Number(t.pieza_aprobada || t.pieza_coste || 0);
+    var s = P.abrirHoja(P.cabeceraHoja('La pieza cuesta más', P.aparato(t.aparato).n + ' · ' + (t.pieza_txt || '')) +
+      '<p>La pieza está calculada a <b>' + eur(tope) + '</b> (con IVA). Si en tu proveedor cuesta más, dinos cuánto y mándanos la captura del precio. <b>No la compres hasta que te contestemos.</b> El cliente paga lo mismo: la diferencia, si la aprobamos, la pagamos nosotros.</p>' +
+      '<div class="field"><label for="m-imp">¿Cuánto cuesta? (€, con IVA)</label><input id="m-imp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ej.: 80"></div>' +
+      '<div class="field"><label for="m-donde">¿Dónde? (tienda o web)</label><input id="m-donde" maxlength="200" placeholder="Ej.: Recambios Gràcia / web del fabricante"></div>' +
+      '<div id="m-file"></div>' +
+      '<button type="button" class="btn btn-navy btn-block" id="m-ok" disabled>' + ic('share') + 'Pedir permiso</button>', 'La pieza cuesta más');
+    var imp = s.querySelector('#m-imp'), donde = s.querySelector('#m-donde'), ok = s.querySelector('#m-ok'), leer;
+    function revisar() { ok.disabled = !(Number(imp.value) > tope) || donde.value.trim().length < 3 || !(leer && leer()); }
+    leer = P.campoArchivo(s.querySelector('#m-file'), {texto: 'Captura o foto del precio', accept: 'image/*', alCambiar: revisar});
+    imp.addEventListener('input', revisar); donde.addEventListener('input', revisar);
+    ok.addEventListener('click', function () {
+      P.conBoton(ok, async function () {
+        var ruta = await P.subir('pruebas', E.user.id, leer(), 'precio-' + id);
+        var r = await sb.rpc('pieza_permiso', {p_trabajo: id, p_importe: Number(imp.value), p_donde: donde.value.trim(), p_prueba: ruta});
+        if (r.error) throw r.error;
+      }).then(function () { P.cerrarHoja(); P.aviso('Enviado. Te contestamos aquí: no la compres todavía.'); cargar(); }).catch(function () {});
+    });
   }
 
   function abrirPieza(id) {
@@ -463,6 +500,7 @@
     if ((b = e.target.closest('[data-otra]'))) return abrirCambio(Number(b.getAttribute('data-otra')), 'visita');
     if ((b = e.target.closest('[data-terminar]'))) return abrirTerminar(Number(b.getAttribute('data-terminar')));
     if ((b = e.target.closest('[data-pieza]'))) return abrirPieza(Number(b.getAttribute('data-pieza')));
+    if ((b = e.target.closest('[data-permiso]'))) return abrirPermiso(Number(b.getAttribute('data-permiso')));
     if (e.target.closest('[data-borrar]')) return borrarCuenta();
   }
   document.addEventListener('click', function (e) {
@@ -487,7 +525,7 @@
       '<tr class="neg"><td>Servicio de Plan Repara</td><td>− ' + eur(d.servicio) + '</td></tr>' +
       '<tr class="neg"><td>Comisión (' + Math.round(E.aj.comision * 100) + ' %)</td><td>− ' + eur(d.comision) + '</td></tr>' +
       '<tr class="tot"><td>Tú cobras (+ IVA)</td><td>' + eur(d.cobras) + '</td></tr></tbody></table>' +
-      (d.pieza ? '<p class="small">Si la pieza te cuesta unos ' + eur(d.pieza) + ', te quedan unos ' + eur(d.neto) + ' limpios.</p>' : '') + '</div>' +
+      (d.pieza ? '<p class="small">Si la pieza te cuesta unos ' + eur(d.pieza) + ', te quedan unos ' + eur(d.neto) + ' limpios. Si te cuesta más, nos pides permiso antes de comprarla y, si lo aprobamos, te pagamos la diferencia.</p>' : '') + '</div>' +
       (P.llevaPieza(t.pieza_txt) ? '<div class="lock">' + ic('wrench') + '<span>' + (t.pieza_dias > 0 ? 'Si no tienes la pieza, ' + esc(P.textoPlazo(t.pieza_dias, true)) + '. ' : '') +
         'Al aceptar, dinos si ya la tienes o qué día te llega: el cliente lo verá en su ficha.' + (Number(t.senal) > 0 ? ' El cliente paga una señal de ' + eur(t.senal) + ' antes de que la encargues.' : '') + '</span></div>' : '') +
       '<div class="lock">' + ic('lock') + '<span>El nombre, la dirección y el teléfono del cliente los ves al aceptar.</span></div>' +
@@ -566,21 +604,27 @@
       '<p>Haz una foto o un vídeo corto del aparato <b>funcionando</b>. Le pediremos al cliente que confirme que todo va bien y te pagamos en 48 h.</p>' +
       '<div id="t-file"></div>' +
       (lleva ? '<div class="blk"><h4>La pieza que has cambiado</h4><p class="small">Haz una foto donde se vean <b>la pieza nueva ya puesta y la vieja</b>, y apunta la marca y la referencia de la nueva. Es la prueba del cambio y queda en la garantía del cliente.</p></div>' +
-        '<div id="t-pfile"></div><div class="field"><label for="t-ref">Marca y referencia de la pieza nueva</label><input id="t-ref" maxlength="160" placeholder="Ej.: Bosch 00144978"></div>' : '') +
+        '<div id="t-pfile"></div><div class="field"><label for="t-ref">Marca y referencia de la pieza nueva</label><input id="t-ref" maxlength="160" placeholder="Ej.: Bosch 00144978"></div>' +
+        '<div class="blk"><h4>El tique de la pieza</h4><p class="small">Foto del tique o la factura, y lo que te costó.' + (t.permiso_estado === 'aprobado' ? ' Te pagamos la diferencia aprobada hasta lo que diga el tique.' : '') + '</p></div>' +
+        '<div id="t-tfile"></div><div class="field"><label for="t-tique">¿Cuánto te costó? (€, lo que pone el tique)</label><input id="t-tique" type="number" inputmode="decimal" min="0" step="0.01"></div>' : '') +
       '<div class="money"><div><small>Paga el cliente</small><b>' + eur(t.precio) + '</b></div><div class="you"><small>Tú cobras (+ IVA)</small><b>' + eur(P.cobroTecnico(Number(t.precio), E.aj)) + '</b></div></div>' +
       '<button type="button" class="btn btn-green btn-block" id="t-ok" disabled>' + ic('check') + 'Trabajo terminado</button>', 'Terminar el trabajo');
-    var btn = s.querySelector('#t-ok'), ref = s.querySelector('#t-ref'), leer, leerPz;
-    function revisar() { btn.disabled = !(leer && leer()) || (lleva && (!(leerPz && leerPz()) || ref.value.trim().length < 3)); }
+    var btn = s.querySelector('#t-ok'), ref = s.querySelector('#t-ref'), tique = s.querySelector('#t-tique'), leer, leerPz, leerTq;
+    function revisar() { btn.disabled = !(leer && leer()) || (lleva && (!(leerPz && leerPz()) || ref.value.trim().length < 3 || !(leerTq && leerTq()) || !(Number(tique.value) > 0))); }
     leer = P.campoArchivo(s.querySelector('#t-file'), {texto: 'Hacer la foto final', capture: true, alCambiar: revisar});
     if (lleva) {
       leerPz = P.campoArchivo(s.querySelector('#t-pfile'), {texto: 'Foto de la pieza nueva y la vieja', capture: true, alCambiar: revisar});
-      ref.addEventListener('input', revisar);
+      leerTq = P.campoArchivo(s.querySelector('#t-tfile'), {texto: 'Foto del tique o la factura', accept: 'image/*', alCambiar: revisar});
+      ref.addEventListener('input', revisar); tique.addEventListener('input', revisar);
     }
     btn.addEventListener('click', function () {
       P.conBoton(btn, async function () {
         var ruta = await P.subir('pruebas', E.user.id, leer(), 'final-' + id);
         var args = {p_trabajo: id, p_foto: ruta};
-        if (lleva) { args.p_foto_pieza = await P.subir('pruebas', E.user.id, leerPz(), 'pieza-' + id); args.p_pieza_puesta = ref.value.trim(); }
+        if (lleva) {
+          args.p_foto_pieza = await P.subir('pruebas', E.user.id, leerPz(), 'pieza-' + id); args.p_pieza_puesta = ref.value.trim();
+          args.p_foto_tique = await P.subir('pruebas', E.user.id, leerTq(), 'tique-' + id); args.p_tique = Number(tique.value);
+        }
         var r = await sb.rpc('terminar_trabajo', args);
         if (r.error) throw r.error;
       }).then(function () { P.cerrarHoja(); P.aviso('¡Hecho! Te pagamos en cuanto el cliente confirme.'); cargar(); }).catch(function () {});
