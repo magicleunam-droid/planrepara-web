@@ -363,6 +363,9 @@
           pr.opciones && pr.opciones.length ? pr.opciones.map(function (o) { return esc(o.opcion) + ': <b>' + eur(o.precio) + '</b>'; }).join(' · ') :
           tr ? 'Tarifa: <b>' + esc(tr.nombre) + '</b> · ' + eur(tr.precio) + (tr.alt_precio ? ' / ' + eur(tr.alt_precio) : '') : (pr.tarifa_id ? 'La avería propuesta ya no está en la tarifa' : 'Sin avería de la tarifa')
         ].filter(Boolean).join(' ') + '</p>' +
+        (pr.averia_manual ? '<p class="small"><b>Según el manual de averías:</b> ' + esc(pr.averia_manual) + '</p>' : '') +
+        (pr.pieza ? '<p class="small"><b>Pieza que tiene que cambiar el técnico:</b> ' + esc(pr.pieza) + '</p>' : '') +
+        (pr.pieza_referencia ? '<p class="small"><b>Para pedir la pieza exacta:</b> ' + esc(pr.pieza_referencia) + '</p>' : '') +
         (pr.sonido ? '<p class="small"><b>Lo que se oye:</b> ' + esc(pr.sonido) + '</p>' : '') +
         (pr.explicacion ? '<p class="small">' + esc(pr.explicacion) + '</p>' : '') +
         (pr.preguntar ? '<p class="small"><b>Pregúntale:</b> ' + esc(pr.preguntar) + '</p>' : '') + '</div>'
@@ -414,6 +417,7 @@
       descripcion: textos.join('\n').slice(0, 1000), video_path: vid ? vid.media_path : null,
       aparato: pr.aparato || bd.aparato && bd.aparato !== 'otro' && bd.aparato || '', marca_modelo: pr.marca_modelo || bd.modelo_n || '',
       tarifa_id: pr.tarifa_id || null, diagnostico: pr.diagnostico || '', opciones: pr.opciones || null,
+      pieza: pr.pieza || '', pieza_ref: pr.pieza_referencia || '',
       ia_revision: x.propuesta && x.propuesta.revision_id || null, ia_tarifa: x.propuesta && x.propuesta.tarifa_id || null,
       edad: bd.edad == null ? null : bd.edad, barrio: barrio && barrio !== direccion ? barrio.slice(0, 80) : '', zona: zonaDe(barrio + ' ' + direccion)
     };
@@ -669,6 +673,12 @@
       s.querySelector('#n-aop').value = o2 ? o2.opcion : ''; aprecio.value = o2 ? o2.precio : '';
       s.querySelector('#n-apieza').value = o2 ? o2.pieza || '' : '';
       verDos(); cobra();
+    }
+    // La pieza que ha dicho ChatGPT: en el campo Pieza (si no viene de la tabla de móviles) y, con cómo pedirla, en las notas del técnico
+    if (pre && pre.pieza && !/^sin pieza/i.test(pre.pieza)) {
+      if (!(pre.opciones && pre.opciones.length)) s.querySelector('#n-pieza').value = pre.pieza.slice(0, 120);
+      var notas = s.querySelector('#n-notas');
+      if (!notas.value) notas.value = ('Pieza: ' + pre.pieza + (pre.pieza_ref ? '. Para pedirla: ' + pre.pieza_ref : '')).slice(0, 300);
     }
     var modo = 'borrador';
     s.querySelectorAll('[data-modo]').forEach(function (b) { b.addEventListener('click', function () { modo = b.getAttribute('data-modo'); }); });
