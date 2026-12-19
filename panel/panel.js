@@ -334,7 +334,7 @@
     var chips = [['pendientes', 'Por atender'], ['convertida', 'Con trabajo'], ['descartada', 'Descartadas'], ['todas', 'Todas']];
     var cx = E.waConexion;
     var conexion = !cx ? '' : cx.conectado
-      ? '<p class="small"><b style="color:var(--green-ink)">✓</b> Conectado a tu WhatsApp ' + esc(cx.telefono || '') + (cx.coexistencia ? ' · sigues usándolo en el móvil' : '') + ' · <a href="whatsapp.html">Ver</a></p>'
+      ? '<p class="small"><b style="color:var(--green-ink)">✓</b> Conectado a tu WhatsApp ' + esc(cx.telefono || '') + (cx.coexistencia ? ' · sigues usándolo en el móvil' : ' · contestas desde aquí') + ' · <a href="whatsapp.html">Ver</a></p>'
       : '<div class="card" style="border:1.5px solid #F3C77B;background:#FFFBF2"><b>' + (cx.estado === 'desconectado' ? 'Tu WhatsApp se ha desconectado' : 'Tu número de WhatsApp aún no está conectado') + '</b>' +
         '<span class="small">Mientras no lo conectes, el asistente no puede contestar a los clientes.</span><a class="btn btn-green btn-sm" style="justify-self:start" href="whatsapp.html">' + ic('wa') + 'Conectar WhatsApp</a></div>';
     var h = '<div class="head"><div><h1>WhatsApp</h1><p>Los clientes que te escriben, con sus vídeos y la propuesta de diagnóstico</p></div></div>' + conexion +
@@ -405,10 +405,30 @@
         : (waPendiente(x) && !botActivo(x) ? '<div class="blk"><p class="small">Todavía no hay propuesta de diagnóstico. Mira el vídeo y crea el trabajo como siempre.</p></div>' : '')) +
       (ultimaRev && ultimaRev.error ? '<div class="blk"><p class="small"><b>ChatGPT no pudo revisar el vídeo:</b> ' + esc(ultimaRev.error) + '</p></div>' : '') +
       '<div class="blk"><h4>Conversación</h4><div class="chat" id="w-chat"><p class="small">Cargando mensajes…</p></div>' +
-      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(x.telefono) + '">' + ic('wa') + 'Contestar en WhatsApp</a></div>' +
+      (waDirecto() ? '<form class="responder" id="w-resp"><div class="field"><label for="w-texto">Contestarle por WhatsApp</label>' +
+        '<textarea id="w-texto" maxlength="4000" required placeholder="Escribe tu mensaje…"></textarea></div>' +
+        '<button type="submit" class="btn btn-green btn-sm">' + ic('wa') + 'Enviar</button>' +
+        '<p class="small">Sale desde el número de Plan Repara. Cuando contestas tú, el asistente deja de preguntarle.</p></form>'
+        : '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(x.telefono) + '">' + ic('wa') + 'Contestar en WhatsApp</a>') + '</div>' +
       (acc.length ? '<div class="acciones">' + acc.join('') + '</div>' : ''), 'Conversación de WhatsApp');
     s.setAttribute('data-id', id);
     s.addEventListener('click', accionEntrada);
+    var fr = s.querySelector('#w-resp');
+    if (fr) fr.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var ta = fr.querySelector('#w-texto'), texto = ta.value.trim();
+      if (!texto) return;
+      P.conBoton(fr.querySelector('button[type=submit]'), function () { return mandarWa({telefono: x.telefono, texto: texto, entrada_id: id}); }).then(function () {
+        ta.value = '';
+        x.humano = true;
+        var chat = s.querySelector('#w-chat');
+        if (chat && MSG.entrada === id) {
+          if (!chat.querySelector('.msg')) chat.innerHTML = '';
+          chat.insertAdjacentHTML('beforeend', '<div class="msg sale"><span>' + esc(texto) + '</span><small>Plan Repara · ahora</small></div>');
+        }
+        P.aviso('Enviado por WhatsApp.');
+      }, function () { /* el aviso ya lo pone conBoton */ });
+    });
     MSG = {entrada: id, mensajes: []};
     if (x.sin_leer) sb.from('entradas_whatsapp').update({sin_leer: false}).eq('id', id).then(function (r) { if (!r.error) { x.sin_leer = false; pintar(); } });
     var r = await sb.from('mensajes_whatsapp').select('*').eq('entrada_id', id).order('creado').order('id');
@@ -546,9 +566,52 @@
     if (Number(t.senal) > 0) s += ' Para encargarla te pediremos una señal de ' + eur(t.senal) + ', que se descuenta del precio.';
     return s;
   }
-  function botonWa(pv, texto, etiqueta) {
-    return pv.telefono ? '<a class="btn btn-green btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(texto) + '">' + ic('wa') + esc(etiqueta) + '</a>' : '';
+  // ¿El número está entero en Plan Repara (sin la app del móvil)? Entonces a los clientes se les escribe desde aquí.
+  function waDirecto() { var cx = E.waConexion; return !!(cx && cx.conectado && !cx.coexistencia); }
+  function entradaDeTrabajo(t) { var x = t && E.entradas.filter(function (e) { return e.trabajo_id === t.id; })[0]; return x ? x.id : null; }
+  function botonWa(pv, texto, etiqueta, t, clase) {
+    if (!pv.telefono) return '';
+    clase = 'btn btn-green ' + (clase || 'btn-sm');
+    if (waDirecto()) {
+      var ent = entradaDeTrabajo(t);
+      return '<button type="button" class="' + clase + '" data-wa-enviar="' + esc(texto) + '" data-wa-tel="' + esc(P.waNumero(pv.telefono)) + '"' + (ent ? ' data-wa-entrada="' + ent + '"' : '') + '>' + ic('wa') + esc(etiqueta) + '</button>';
+    }
+    return '<a class="' + clase + '" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(texto) + '">' + ic('wa') + esc(etiqueta) + '</a>';
   }
+  // El teléfono del cliente: con el número entero en Plan Repara se le llama (escribirle, desde el panel)
+  function enlaceCliente(tel) {
+    return waDirecto() ? '<a href="tel:+' + P.waNumero(tel) + '">' + esc(tel) + '</a>'
+      : '<a href="https://wa.me/' + P.waNumero(tel) + '" target="_blank" rel="noopener">' + esc(tel) + '</a>';
+  }
+  // Manda un WhatsApp desde el número de Plan Repara (función "whatsapp", solo el admin)
+  async function mandarWa(cuerpo) {
+    var res = await sb.functions.invoke('whatsapp/enviar', {body: cuerpo});
+    if (res.error) {
+      var msg = P.traducir(res.error);
+      try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
+      throw new Error(msg);
+    }
+    return res.data;
+  }
+  // Los botones «Enviar por WhatsApp»: hay que pulsar dos veces, para no mandarlo sin querer
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-wa-enviar]');
+    if (!b || b.disabled) return;
+    if (!b.hasAttribute('data-armado')) {
+      b.setAttribute('data-armado', b.innerHTML);
+      b.innerHTML = ic('wa') + 'Pulsa otra vez para enviarlo';
+      setTimeout(function () { if (b.isConnected && b.hasAttribute('data-armado')) { b.innerHTML = b.getAttribute('data-armado'); b.removeAttribute('data-armado'); } }, 5000);
+      return;
+    }
+    b.innerHTML = b.getAttribute('data-armado');
+    b.removeAttribute('data-armado');
+    var cuerpo = {telefono: b.getAttribute('data-wa-tel'), texto: b.getAttribute('data-wa-enviar')};
+    if (b.getAttribute('data-wa-entrada')) cuerpo.entrada_id = Number(b.getAttribute('data-wa-entrada'));
+    P.conBoton(b, function () { return mandarWa(cuerpo); }).then(function () {
+      P.aviso('Enviado por WhatsApp.');
+      b.innerHTML = ic('check') + 'Enviado';
+    }, function () { /* el aviso ya lo pone conBoton */ });
+  });
   // Lo que le queda por pagar al cliente (el precio menos la señal, si la pagó)
   function porPagarCliente(t) { return Math.round((Number(t.precio || 0) - (t.senal_pagada ? Number(t.senal || 0) : 0)) * 100) / 100; }
   function restoPendiente(t) { return t.estado === 'terminado' && !t.pagado; }
@@ -637,12 +700,12 @@
     var filas = [['Plazo de la pieza', esc(P.textoPlazo(t.pieza_dias))]], acc = [];
     if (senal) {
       filas.push(['Señal', eur(t.senal) + (t.senal_pagada ? ' · pagada el ' + P.fecha(t.senal_pagada) : ' · <b style="color:var(--red)">pendiente</b>')]);
-      if (senalPendiente(t)) acc.push(botonWa(pv, textoWhatsApp(t, pv, 'senal'), 'Pedirle la señal'),
+      if (senalPendiente(t)) acc.push(botonWa(pv, textoWhatsApp(t, pv, 'senal'), 'Pedirle la señal', t),
         '<button type="button" class="btn btn-ghost btn-sm" data-acc="senal">' + ic('check') + 'Ha pagado la señal (transferencia u otro)</button>');
     }
     if (lleva && t.tecnico_id && ['asignado', 'terminado', 'cobrado'].indexOf(t.estado) >= 0) {
       if (t.estado === 'asignado' || t.pieza_llega) filas.push(['El técnico la tiene', esc(t.pieza_llega ? diaPieza(t.pieza_llega) : 'Aún no lo ha dicho')]);
-      if (t.pieza_llega && t.estado === 'asignado') acc.push(botonWa(pv, textoWhatsApp(t, pv, 'pieza'), 'Avisar al cliente del día'));
+      if (t.pieza_llega && t.estado === 'asignado') acc.push(botonWa(pv, textoWhatsApp(t, pv, 'pieza'), 'Avisar al cliente del día', t));
     }
     if (t.pieza_puesta) filas.push(['Pieza puesta', esc(t.pieza_puesta)]);
     if (t.pieza_tique != null) filas.push(['Tique de la pieza', eur(t.pieza_tique) + ' (calculada ' + eur(t.pieza_coste) + (t.pieza_aprobada != null ? ', aprobada hasta ' + eur(t.pieza_aprobada) : '') + ')']);
@@ -665,7 +728,7 @@
   function botonesFicha(t, pv, tipo) {
     var enlace = FICHA + t.token_ficha;
     return '<div class="linkbox"><code>' + esc(enlace) + '</code><button type="button" class="btn btn-ghost btn-sm" data-copiar="' + esc(enlace) + '">' + ic('copy') + 'Copiar</button></div>' +
-      (pv.telefono ? '<a class="btn btn-green btn-block" target="_blank" rel="noopener" href="https://wa.me/' + P.waNumero(pv.telefono) + '?text=' + encodeURIComponent(textoWhatsApp(t, pv, tipo)) + '">' + ic('wa') + 'Enviárselo por WhatsApp</a>' : '');
+      botonWa(pv, textoWhatsApp(t, pv, tipo), 'Enviárselo por WhatsApp', t, 'btn-block');
   }
 
   async function verTrabajo(id) {
@@ -682,7 +745,7 @@
     if (['borrador', 'publicado', 'asignado'].indexOf(t.estado) >= 0) acc.push('<button type="button" class="btn btn-red btn-sm" data-acc="cancelar">Cancelar el trabajo</button>');
     var s = P.abrirHoja(P.cabeceraHoja('#' + t.id + ' · ' + a.n + (t.marca_modelo ? ' · ' + t.marca_modelo : ''), 'Creado el ' + P.fecha(t.creado, true)) +
       '<div>' + tagEstado(t.estado) + (t.presupuesto_aceptado ? ' <span class="tagp">Precio aceptado ' + P.fecha(t.presupuesto_aceptado) + '</span>' : '') + '</div>' +
-      '<div class="blk"><h4>Cliente</h4><dl class="kv"><dt>Nombre</dt><dd>' + esc(pv.nombre || '—') + '</dd><dt>Teléfono</dt><dd>' + (pv.telefono ? '<a href="https://wa.me/' + P.waNumero(pv.telefono) + '" target="_blank" rel="noopener">' + esc(pv.telefono) + '</a>' : '—') + '</dd>' +
+      '<div class="blk"><h4>Cliente</h4><dl class="kv"><dt>Nombre</dt><dd>' + esc(pv.nombre || '—') + '</dd><dt>Teléfono</dt><dd>' + (pv.telefono ? enlaceCliente(pv.telefono) : '—') + '</dd>' +
       '<dt>Dirección</dt><dd>' + (pv.direccion ? '<a href="' + P.mapa(pv.direccion) + '" target="_blank" rel="noopener">' + esc(pv.direccion) + '</a>' : '—') + '</dd>' + (pv.notas ? '<dt>Notas</dt><dd>' + esc(pv.notas) + '</dd>' : '') +
       '<dt>Zona</dt><dd>' + esc(t.zona) + (t.barrio ? ' · ' + esc(t.barrio) : '') + '</dd><dt>Cuándo</dt><dd>' + esc(t.franja || '—') + '</dd></dl></div>' +
       '<div id="t-video"></div>' +

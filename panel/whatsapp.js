@@ -1,23 +1,20 @@
 /* Plan Repara · Conectar tu número de WhatsApp (solo el admin, con el código del móvil).
-   Abre Meta en esta misma pestaña (registro insertado) para conectar el WhatsApp Business que
-   ya usas en el móvil. Al acabar, Meta vuelve aquí con un permiso de un solo uso que el servidor
-   (función "whatsapp", /conectar) cambia por la llave: la llave nunca pasa por el navegador.
-   (La ventana emergente de Facebook se quedaba cargando: por eso se usa la misma pestaña.)
-   Los dos números de abajo no son secretos: son la app y la configuración de Meta. */
+   El número pasa entero a Plan Repara: deja la app WhatsApp Business del móvil y contestas
+   a los clientes desde el panel. (Meta solo deja usar la app y el asistente a la vez si eres
+   «proveedor de tecnología», y para eso hace falta tener la empresa dada de alta.)
+   Aquí pegas la llave permanente de Meta (usuario del sistema) y un PIN de 6 cifras que te
+   inventas; el servidor (función "whatsapp", /activar) activa el número y guarda la llave.
+   La llave no se guarda en el navegador ni vuelve nunca a la página. */
 (function () {
   'use strict';
   var P = window.PR, sb = P.sb, esc = P.esc, ic = P.ic;
-  var APP_META = '1168915602546213';
-  var CONFIG_META = '1059112183877886';
-  var VUELTA = location.origin + '/panel/whatsapp.html'; // también está en Meta y en el servidor
-  var CLAVE_ESTADO = 'pr-wa-estado';
   var raiz = document.getElementById('raiz');
   var estado = {};
 
-  // ¿Volvemos de Meta? Se lee y se limpia la dirección enseguida (el permiso es de un solo uso)
-  var q = new URLSearchParams(location.search);
-  var vuelta = q.has('code') || q.has('error') ? {code: q.get('code'), state: q.get('state'), error: q.get('error'), motivo: q.get('error_reason')} : null;
-  if (vuelta) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ } }
+  function bonito(d) {
+    d = String(d || '').replace(/\D/g, '');
+    return d.length === 11 ? '+' + d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : (d ? '+' + d : '');
+  }
 
   function cabecera() {
     return '<a class="volver" href="./">← Volver al panel</a><h1>Conectar WhatsApp</h1>';
@@ -28,82 +25,71 @@
       '<a class="btn btn-green" href="./">Entrar en el panel</a></div>';
   }
 
-  function tarjetaError(texto) {
-    return '<div class="card estado error" role="alert"><b>No se ha podido conectar</b><span>' + esc(texto) + '</span></div>';
-  }
-
   function pintar(arriba) {
     var est = estado, h = cabecera() + (arriba || '');
     if (est.conectado) {
       h += '<div class="card estado ok"><b>✓ Tu WhatsApp está conectado</b><span>Número: <b>' + esc(est.telefono || '') + '</b>' + (est.nombre ? ' · ' + esc(est.nombre) : '') + '</span>' +
-        (est.coexistencia ? '<span>Sigues usando WhatsApp Business en el móvil. Si contestas tú a un cliente desde el móvil, el asistente se calla con él.</span>' : '') +
-        (est.conocidos ? '<span>' + Number(est.conocidos) + ' números que ya conoces (agenda y chats de antes): el asistente no les pregunta nada, los atiendes tú.</span>' : '') +
+        (est.coexistencia ? '<span>Sigues usando WhatsApp Business en el móvil.</span>'
+          : '<span>El asistente contesta a los clientes y tú les escribes desde el panel (en cada conversación de WhatsApp).</span>') +
         (est.desde ? '<span class="small">Conectado el ' + esc(P.fecha(est.desde, true)) + '</span>' : '') + '</div>';
     } else if (est.estado === 'desconectado') {
       h += '<div class="card estado mal"><b>Tu WhatsApp se ha desconectado</b><span>Meta nos ha avisado' + (est.evento ? ' (' + esc(est.evento) + ')' : '') +
-        '. Mientras tanto el asistente no contesta. Vuelve a conectarlo con el botón de abajo.</span></div>';
+        '. Mientras tanto el asistente no contesta. Vuelve a activarlo abajo.</span></div>';
     } else {
       h += '<div class="card estado mal"><b>Tu número de WhatsApp aún no está conectado</b><span>Conéctalo para que el asistente conteste a los clientes y veas sus vídeos en el panel.</span></div>';
     }
-    h += '<div class="card"><b>' + (est.conectado ? '¿Lo quieres volver a conectar?' : 'Cómo se conecta (unos 5 minutos)') + '</b><ol>' +
-      '<li>Ten a mano el móvil con <b>WhatsApp Business</b> actualizado.</li>' +
-      '<li>Pulsa <b>«Conectar mi WhatsApp»</b>. Se abre Facebook en esta misma pestaña: entra con tu cuenta.</li>' +
-      '<li>Si te pide un portfolio comercial, elige <b>Plan Repara</b>.</li>' +
-      '<li>Cuando te pregunte por el número, elige <b>conectar la app WhatsApp Business que ya usas</b> (tu número 747 748 812), no un número nuevo.</li>' +
-      '<li>En el móvil, abre WhatsApp Business y sigue lo que te pide (te llegará un mensaje para escanear un código).</li>' +
-      '<li>Si te pregunta si quieres compartir el historial de chats, puedes decir que sí: solo guardamos los números, para que el asistente no moleste a la gente que ya conoces.</li>' +
-      '<li>Al terminar, Facebook te devuelve a esta página y se acaba de conectar solo.</li></ol>' +
-      '<button type="button" class="btn btn-green btn-block" id="conectar">' + ic('wa') + 'Conectar mi WhatsApp</button>' +
-      '<details><summary>¿Qué cambia en el móvil?</summary><p>Sigues usando WhatsApp Business igual: ves todos los mensajes y puedes contestar. ' +
-      'Mientras esté conectado: las listas de difusión solo se pueden leer, los mensajes temporales y los de «ver una vez» se desactivan, ' +
-      'y los dispositivos vinculados (como WhatsApp en el ordenador) se desconectan una vez; después los puedes volver a vincular (WhatsApp para Windows no). ' +
-      'Los mensajes que mandas tú desde el móvil siguen siendo gratis.</p>' +
-      '<p>Para quitarlo cuando quieras: en WhatsApp Business, entra en Ajustes → Cuenta, busca la plataforma de empresas (Business Platform) y pulsa Desconectar.</p></details></div>';
+    if (!est.conectado) {
+      h += '<div class="card"><b>Cómo se pasa el número a Plan Repara</b><ol>' +
+        '<li>Guarda los chats que quieras conservar: en WhatsApp Business, abre el chat, pulsa el nombre y elige <b>«Exportar chat»</b>.</li>' +
+        '<li>Borra la cuenta de ese número en WhatsApp Business: <b>Ajustes → Cuenta → Eliminar mi cuenta</b>. Espera unos 3 minutos.</li>' +
+        '<li>En Meta, añade el número a tu cuenta de WhatsApp y verifícalo con el <b>código que te llega por SMS</b>.</li>' +
+        '<li>En Meta, crea la <b>llave permanente</b> (usuario del sistema de Plan Repara, con los permisos de WhatsApp) y cópiala.</li>' +
+        '<li>Pégala abajo, inventa un <b>PIN de 6 cifras</b> (apúntalo: Meta lo pide si algún día se vuelve a activar) y pulsa «Activar».</li></ol></div>';
+    }
+    h += '<form class="card" id="activar" autocomplete="off"><b>' + (est.conectado ? '¿Has cambiado la llave o el número?' : 'Activar el número') + '</b>' +
+      '<div class="field"><label for="a-tel">Número</label><input id="a-tel" inputmode="tel" required value="' + esc(est.telefono || bonito(P.WHATSAPP)) + '"></div>' +
+      '<div class="field"><label for="a-llave">Llave permanente de Meta</label><input id="a-llave" type="password" required autocomplete="off" spellcheck="false" placeholder="Pégala aquí"></div>' +
+      '<div class="field"><label for="a-pin">PIN de 6 cifras (te lo inventas)</label><input id="a-pin" type="password" required inputmode="numeric" pattern="\\d{6}" maxlength="6" autocomplete="new-password"></div>' +
+      '<button type="submit" class="btn btn-green btn-block">' + ic('wa') + (est.conectado ? 'Volver a activar' : 'Activar') + '</button>' +
+      '<p class="small">La llave solo la guarda el servidor de Plan Repara: no se queda en este navegador ni se puede volver a ver.</p></form>' +
+      '<details class="card"><summary>¿Qué cambia y cómo se deshace?</summary><p>Mientras el número esté en Plan Repara no se puede usar en la app WhatsApp Business del móvil: ' +
+      'los clientes te escriben igual, les contesta el asistente y tú les escribes desde el panel. Los chats de esta etapa se quedan en el panel.</p>' +
+      '<p>Para volver a usarlo en el móvil: se da de baja en Meta, se borra de tu cuenta de WhatsApp en Meta (si ha mandado mensajes de pago, Meta obliga a esperar 30 días) ' +
+      'y lo vuelves a verificar en WhatsApp Business con el código SMS. Los chats de antes no vuelven: por eso conviene exportarlos.</p></details>';
     raiz.innerHTML = h;
-    raiz.querySelector('#conectar').addEventListener('click', conectar);
+    raiz.querySelector('#activar').addEventListener('submit', activar);
   }
 
-  function conectar() {
-    var btn = raiz.querySelector('#conectar');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spin"></span>Abriendo Facebook…';
-    // Un código al azar para comprobar, a la vuelta, que la petición la hicimos nosotros
-    var bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    var st = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
-    try { sessionStorage.setItem(CLAVE_ESTADO, st); } catch (e) { /* sin almacenamiento */ }
-    var extras = {setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3'};
-    location.href = 'https://www.facebook.com/v27.0/dialog/oauth?' + new URLSearchParams({
-      client_id: APP_META,
-      config_id: CONFIG_META,
-      response_type: 'code',
-      override_default_response_type: 'true',
-      redirect_uri: VUELTA,
-      state: st,
-      extras: JSON.stringify(extras)
-    }).toString();
+  async function leerEstado() {
+    var r = await sb.rpc('whatsapp_conexion_estado');
+    if (r.error) throw r.error;
+    estado = r.data || {};
   }
 
-  async function terminar(code) {
-    raiz.innerHTML = cabecera() + '<div class="card"><b>Conectando tu WhatsApp…</b><span class="small">Un momento, no cierres esta página.</span>' +
-      '<div class="loading"><span class="spin" aria-label="Conectando"></span></div></div>';
+  async function activar(ev) {
+    ev.preventDefault();
+    var f = ev.currentTarget, btn = f.querySelector('button[type=submit]');
+    var cuerpo = {telefono: f.querySelector('#a-tel').value.trim(), token: f.querySelector('#a-llave').value.trim(), pin: f.querySelector('#a-pin').value.trim()};
+    if (!/^\d{6}$/.test(cuerpo.pin)) { P.aviso('El PIN tiene que ser de 6 cifras.', true); return; }
     try {
-      var res = await sb.functions.invoke('whatsapp/conectar', {body: {code: code, redirect_uri: VUELTA}});
-      if (res.error) {
-        var msg = P.traducir(res.error);
-        try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
-        throw new Error(msg);
-      }
-      var d = res.data || {};
-      var r = await sb.rpc('whatsapp_conexion_estado');
-      estado = r.error ? {conectado: true, telefono: d.telefono, nombre: d.nombre, coexistencia: d.coexistencia} : (r.data || {});
-      pintar((d.avisos || []).length ? '<div class="card estado mal"><b>Conectado, con un detalle</b><span>' + d.avisos.map(esc).join('<br>') +
-        ' El asistente funciona igual; solo puede que pregunte a alguien que ya conoces.</span></div>' : '');
+      var d = await P.conBoton(btn, async function () {
+        var res = await sb.functions.invoke('whatsapp/activar', {body: cuerpo});
+        if (res.error) {
+          var msg = P.traducir(res.error);
+          try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
+          throw new Error(msg);
+        }
+        return res.data || {};
+      }, true);
+      cuerpo = null;
+      try { await leerEstado(); } catch (e) { estado = {conectado: true, telefono: d.telefono, nombre: d.nombre}; }
+      pintar();
       P.aviso('¡WhatsApp conectado!');
     } catch (e) {
-      var r2 = await sb.rpc('whatsapp_conexion_estado');
-      if (!r2.error) estado = r2.data || {};
-      pintar(tarjetaError(e.message || String(e)));
+      f.querySelector('#a-llave').value = '';
+      var viejo = raiz.querySelector('.estado.error');
+      if (viejo) viejo.remove();
+      f.insertAdjacentHTML('beforebegin', '<div class="card estado error" role="alert"><b>No se ha podido activar</b><span>' + esc(e.message || String(e)) + '</span></div>');
     }
   }
 
@@ -113,20 +99,7 @@
       if (!s.data.session) return sinEntrar();
       var nivel = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
       if (nivel.error || nivel.data.currentLevel !== 'aal2') return sinEntrar();
-      if (vuelta) {
-        var esperado = null;
-        try { esperado = sessionStorage.getItem(CLAVE_ESTADO); sessionStorage.removeItem(CLAVE_ESTADO); } catch (e) { /* sin almacenamiento */ }
-        if (vuelta.code && esperado && vuelta.state === esperado) return terminar(vuelta.code);
-        var r0 = await sb.rpc('whatsapp_conexion_estado');
-        if (!r0.error) estado = r0.data || {};
-        if (vuelta.code) return pintar(tarjetaError('No hemos podido comprobar que la petición venía de esta página. Vuelve a pulsar «Conectar mi WhatsApp».'));
-        return pintar('<div class="card estado mal" role="alert"><b>No se ha terminado</b><span>' +
-          (vuelta.motivo === 'user_denied' || vuelta.error === 'access_denied' ? 'Has cancelado en Facebook.' : 'Facebook ha devuelto un error' + (vuelta.error ? ' (' + esc(vuelta.error) + ')' : '') + '.') +
-          ' Puedes volver a probar cuando quieras.</span></div>');
-      }
-      var r = await sb.rpc('whatsapp_conexion_estado');
-      if (r.error) throw r.error;
-      estado = r.data || {};
+      await leerEstado();
       pintar();
     } catch (e) {
       raiz.innerHTML = cabecera() + '<div class="card estado error"><b>No hemos podido mirar si está conectado</b><span>' + esc(P.traducir(e)) + '</span></div>';
