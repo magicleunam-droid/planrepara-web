@@ -173,8 +173,11 @@
           sb.from('piezas').select('*').order('nombre'),
           sb.from('proveedores').select('*').order('nombre'),
           sb.from('cobros').select('*').order('id', {ascending: false}).limit(500),
-          sb.from('piezas_precios').select('*').order('fecha', {ascending: false}).order('id', {ascending: false}).limit(3000)
+          sb.from('piezas_precios').select('*').order('fecha', {ascending: false}).order('id', {ascending: false}).limit(3000),
+          sb.rpc('whatsapp_conexion_estado')
         ]);
+        // Si tu número de WhatsApp está conectado (cambio 014; opcional)
+        E.waConexion = r[13].error ? null : r[13].data;
         r.slice(0, 7).forEach(function (x) { if (x.error) throw x.error; });
         // La bandeja de WhatsApp es opcional: si aún no está instalada, el resto del panel funciona igual
         E.waOk = !r[7].error; E.entradas = r[7].error ? [] : r[7].data;
@@ -329,7 +332,12 @@
       return x.estado === f;
     });
     var chips = [['pendientes', 'Por atender'], ['convertida', 'Con trabajo'], ['descartada', 'Descartadas'], ['todas', 'Todas']];
-    var h = '<div class="head"><div><h1>WhatsApp</h1><p>Los clientes que te escriben, con sus vídeos y la propuesta de diagnóstico</p></div></div>' +
+    var cx = E.waConexion;
+    var conexion = !cx ? '' : cx.conectado
+      ? '<p class="small"><b style="color:var(--green-ink)">✓</b> Conectado a tu WhatsApp ' + esc(cx.telefono || '') + (cx.coexistencia ? ' · sigues usándolo en el móvil' : '') + ' · <a href="whatsapp.html">Ver</a></p>'
+      : '<div class="card" style="border:1.5px solid #F3C77B;background:#FFFBF2"><b>' + (cx.estado === 'desconectado' ? 'Tu WhatsApp se ha desconectado' : 'Tu número de WhatsApp aún no está conectado') + '</b>' +
+        '<span class="small">Mientras no lo conectes, el asistente no puede contestar a los clientes.</span><a class="btn btn-green btn-sm" style="justify-self:start" href="whatsapp.html">' + ic('wa') + 'Conectar WhatsApp</a></div>';
+    var h = '<div class="head"><div><h1>WhatsApp</h1><p>Los clientes que te escriben, con sus vídeos y la propuesta de diagnóstico</p></div></div>' + conexion +
       '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip" data-filtro-wa="' + c[0] + '" aria-pressed="' + (f === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' + resumenIA();
     if (!E.waOk) return h + '<div class="empty">' + ic('wa') + '<b>La bandeja de WhatsApp aún no está instalada</b><span>Falta aplicar el cambio 004 en la base de datos.</span></div>';
     if (!lista.length) return h + '<div class="empty">' + ic('wa') + '<b>' + (f === 'pendientes' ? 'No hay nadie esperando' : 'No hay conversaciones aquí') + '</b><span>Cuando un cliente escriba al WhatsApp de Plan Repara, aparecerá aquí con su vídeo.</span></div>';

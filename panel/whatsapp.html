@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan Repara · Conectar WhatsApp</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#02203C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../app/base.css">
+<style>
+.cw{max-width:640px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:16px}
+.cw h1{font-size:24px}
+.cw .volver{font-weight:600;color:var(--green-ink);text-decoration:none}
+.cw ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px}
+.cw .estado{display:grid;gap:6px;font-size:14.5px}
+.cw .estado.ok{border:1.5px solid #9BD8B0;background:#F2FBF5}
+.cw .estado.mal{border:1.5px solid #F3C77B;background:#FFFBF2}
+.cw .estado.error{border:1.5px solid #F1C4BE;background:#FFF5F4}
+.cw details{font-size:14px}
+.cw summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main class="cw" id="raiz"><div class="loading"><span class="spin" aria-label="Cargando"></span></div></main>
+<script src="../app/supabase.js"></script>
+<script src="../app/comun.js?v=2"></script>
+<script src="whatsapp.js?v=1"></script>
+</body>
+</html>
