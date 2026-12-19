@@ -1,32 +1,23 @@
 /* Plan Repara · Conectar tu número de WhatsApp (solo el admin, con el código del móvil).
-   Abre la ventana de Meta (registro insertado) para conectar el WhatsApp Business que ya
-   usas en el móvil. Meta nos da un permiso de un solo uso que el servidor (función
-   "whatsapp", /conectar) cambia por la llave: la llave nunca pasa por el navegador.
+   Abre Meta en esta misma pestaña (registro insertado) para conectar el WhatsApp Business que
+   ya usas en el móvil. Al acabar, Meta vuelve aquí con un permiso de un solo uso que el servidor
+   (función "whatsapp", /conectar) cambia por la llave: la llave nunca pasa por el navegador.
+   (La ventana emergente de Facebook se quedaba cargando: por eso se usa la misma pestaña.)
    Los dos números de abajo no son secretos: son la app y la configuración de Meta. */
 (function () {
   'use strict';
   var P = window.PR, sb = P.sb, esc = P.esc, ic = P.ic;
   var APP_META = '1168915602546213';
   var CONFIG_META = '1059112183877886';
+  var VUELTA = location.origin + '/panel/whatsapp.html'; // también está en Meta y en el servidor
+  var CLAVE_ESTADO = 'pr-wa-estado';
   var raiz = document.getElementById('raiz');
   var estado = {};
-  var datos = {}; // lo que nos cuenta la ventana de Meta (qué cuenta has elegido)
 
-  window.addEventListener('message', function (ev) {
-    if (!/^https:\/\/([a-z0-9-]+\.)*facebook\.com$/i.test(ev.origin)) return;
-    var d;
-    try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
-    if (!d || d.type !== 'WA_EMBEDDED_SIGNUP') return;
-    var x = d.data || {};
-    if (/^FINISH/.test(d.event || '')) {
-      datos.waba_id = x.waba_id || datos.waba_id;
-      datos.phone_id = x.phone_number_id || datos.phone_id;
-    } else if (d.event === 'CANCEL') {
-      datos.cancelado = true;
-    } else if (d.event === 'ERROR') {
-      datos.error = x.error_message || 'error sin detalle';
-    }
-  });
+  // ¿Volvemos de Meta? Se lee y se limpia la dirección enseguida (el permiso es de un solo uso)
+  var q = new URLSearchParams(location.search);
+  var vuelta = q.has('code') || q.has('error') ? {code: q.get('code'), state: q.get('state'), error: q.get('error'), motivo: q.get('error_reason')} : null;
+  if (vuelta) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* sin historial */ } }
 
   function cabecera() {
     return '<a class="volver" href="./">← Volver al panel</a><h1>Conectar WhatsApp</h1>';
@@ -56,81 +47,48 @@
     }
     h += '<div class="card"><b>' + (est.conectado ? '¿Lo quieres volver a conectar?' : 'Cómo se conecta (unos 5 minutos)') + '</b><ol>' +
       '<li>Ten a mano el móvil con <b>WhatsApp Business</b> actualizado.</li>' +
-      '<li>Pulsa <b>«Conectar mi WhatsApp»</b>. Se abre una ventana de Facebook: entra con tu cuenta.</li>' +
+      '<li>Pulsa <b>«Conectar mi WhatsApp»</b>. Se abre Facebook en esta misma pestaña: entra con tu cuenta.</li>' +
       '<li>Si te pide un portfolio comercial, elige <b>Plan Repara</b>.</li>' +
       '<li>Cuando te pregunte por el número, elige <b>conectar la app WhatsApp Business que ya usas</b> (tu número 747 748 812), no un número nuevo.</li>' +
       '<li>En el móvil, abre WhatsApp Business y sigue lo que te pide (te llegará un mensaje para escanear un código).</li>' +
-      '<li>Si te pregunta si quieres compartir el historial de chats, puedes decir que sí: solo guardamos los números, para que el asistente no moleste a la gente que ya conoces.</li></ol>' +
-      '<button type="button" class="btn btn-green btn-block" id="conectar" disabled><span class="spin"></span>Cargando Facebook…</button>' +
+      '<li>Si te pregunta si quieres compartir el historial de chats, puedes decir que sí: solo guardamos los números, para que el asistente no moleste a la gente que ya conoces.</li>' +
+      '<li>Al terminar, Facebook te devuelve a esta página y se acaba de conectar solo.</li></ol>' +
+      '<button type="button" class="btn btn-green btn-block" id="conectar">' + ic('wa') + 'Conectar mi WhatsApp</button>' +
       '<details><summary>¿Qué cambia en el móvil?</summary><p>Sigues usando WhatsApp Business igual: ves todos los mensajes y puedes contestar. ' +
       'Mientras esté conectado: las listas de difusión solo se pueden leer, los mensajes temporales y los de «ver una vez» se desactivan, ' +
       'y los dispositivos vinculados (como WhatsApp en el ordenador) se desconectan una vez; después los puedes volver a vincular (WhatsApp para Windows no). ' +
       'Los mensajes que mandas tú desde el móvil siguen siendo gratis.</p>' +
       '<p>Para quitarlo cuando quieras: en WhatsApp Business, entra en Ajustes → Cuenta, busca la plataforma de empresas (Business Platform) y pulsa Desconectar.</p></details></div>';
     raiz.innerHTML = h;
-    var btn = raiz.querySelector('#conectar');
-    btn.addEventListener('click', conectar);
-    // Facebook se carga antes de pulsar: si no, el navegador bloquea la ventana
-    cargarSdk().then(function () {
-      btn.disabled = false;
-      btn.innerHTML = ic('wa') + 'Conectar mi WhatsApp';
-    }, function (e) {
-      btn.innerHTML = 'Facebook no se ha cargado';
-      btn.insertAdjacentHTML('afterend', '<p class="small" role="alert">' + esc(e.message) + '</p>');
-    });
-  }
-
-  var sdk = null;
-  function cargarSdk() {
-    if (sdk) return sdk;
-    sdk = new Promise(function (ok, ko) {
-      if (window.FB) return ok();
-      window.fbAsyncInit = function () {
-        window.FB.init({appId: APP_META, autoLogAppEvents: true, xfbml: false, version: 'v27.0'});
-        ok();
-      };
-      var s = document.createElement('script');
-      s.async = true; s.defer = true; s.crossOrigin = 'anonymous';
-      s.src = 'https://connect.facebook.net/es_ES/sdk.js';
-      s.onerror = function () {
-        sdk = null;
-        ko(new Error('No se ha podido abrir Facebook. Si usas un bloqueador de anuncios, desactívalo en esta página y vuelve a cargarla.'));
-      };
-      document.head.appendChild(s);
-    });
-    return sdk;
+    raiz.querySelector('#conectar').addEventListener('click', conectar);
   }
 
   function conectar() {
     var btn = raiz.querySelector('#conectar');
-    if (!window.FB) return;
-    datos = {};
     btn.disabled = true;
-    // Meta no acepta aquí una función "async": por eso se llama a terminar() aparte
-    window.FB.login(function (res) {
-      var code = res && res.authResponse && res.authResponse.code;
-      if (!code) {
-        btn.disabled = false;
-        pintar(datos.error ? tarjetaError('Meta ha dado un error: ' + datos.error)
-          : '<div class="card estado mal" role="alert"><b>No se ha terminado</b><span>Has cerrado la ventana antes de acabar. Puedes volver a probar cuando quieras.</span></div>');
-        return;
-      }
-      terminar(code);
-    }, {
+    btn.innerHTML = '<span class="spin"></span>Abriendo Facebook…';
+    // Un código al azar para comprobar, a la vuelta, que la petición la hicimos nosotros
+    var bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    var st = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    try { sessionStorage.setItem(CLAVE_ESTADO, st); } catch (e) { /* sin almacenamiento */ }
+    var extras = {setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3'};
+    location.href = 'https://www.facebook.com/v27.0/dialog/oauth?' + new URLSearchParams({
+      client_id: APP_META,
       config_id: CONFIG_META,
       response_type: 'code',
-      override_default_response_type: true,
-      extras: {setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3'}
-    });
+      override_default_response_type: 'true',
+      redirect_uri: VUELTA,
+      state: st,
+      extras: JSON.stringify(extras)
+    }).toString();
   }
 
   async function terminar(code) {
-    var btn = raiz.querySelector('#conectar');
-    btn.innerHTML = '<span class="spin"></span>Conectando…';
+    raiz.innerHTML = cabecera() + '<div class="card"><b>Conectando tu WhatsApp…</b><span class="small">Un momento, no cierres esta página.</span>' +
+      '<div class="loading"><span class="spin" aria-label="Conectando"></span></div></div>';
     try {
-      // El aviso de la ventana de Meta (qué cuenta has elegido) puede llegar un poco después
-      for (var i = 0; i < 20 && !datos.waba_id; i++) await new Promise(function (ok) { setTimeout(ok, 250); });
-      var res = await sb.functions.invoke('whatsapp/conectar', {body: {code: code, waba_id: datos.waba_id || null, phone_id: datos.phone_id || null}});
+      var res = await sb.functions.invoke('whatsapp/conectar', {body: {code: code, redirect_uri: VUELTA}});
       if (res.error) {
         var msg = P.traducir(res.error);
         try { var j = await res.error.context.json(); if (j && j.error) msg = j.error; } catch (er) { /* sin detalle */ }
@@ -143,6 +101,8 @@
         ' El asistente funciona igual; solo puede que pregunte a alguien que ya conoces.</span></div>' : '');
       P.aviso('¡WhatsApp conectado!');
     } catch (e) {
+      var r2 = await sb.rpc('whatsapp_conexion_estado');
+      if (!r2.error) estado = r2.data || {};
       pintar(tarjetaError(e.message || String(e)));
     }
   }
@@ -153,6 +113,17 @@
       if (!s.data.session) return sinEntrar();
       var nivel = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
       if (nivel.error || nivel.data.currentLevel !== 'aal2') return sinEntrar();
+      if (vuelta) {
+        var esperado = null;
+        try { esperado = sessionStorage.getItem(CLAVE_ESTADO); sessionStorage.removeItem(CLAVE_ESTADO); } catch (e) { /* sin almacenamiento */ }
+        if (vuelta.code && esperado && vuelta.state === esperado) return terminar(vuelta.code);
+        var r0 = await sb.rpc('whatsapp_conexion_estado');
+        if (!r0.error) estado = r0.data || {};
+        if (vuelta.code) return pintar(tarjetaError('No hemos podido comprobar que la petición venía de esta página. Vuelve a pulsar «Conectar mi WhatsApp».'));
+        return pintar('<div class="card estado mal" role="alert"><b>No se ha terminado</b><span>' +
+          (vuelta.motivo === 'user_denied' || vuelta.error === 'access_denied' ? 'Has cancelado en Facebook.' : 'Facebook ha devuelto un error' + (vuelta.error ? ' (' + esc(vuelta.error) + ')' : '') + '.') +
+          ' Puedes volver a probar cuando quieras.</span></div>');
+      }
       var r = await sb.rpc('whatsapp_conexion_estado');
       if (r.error) throw r.error;
       estado = r.data || {};
